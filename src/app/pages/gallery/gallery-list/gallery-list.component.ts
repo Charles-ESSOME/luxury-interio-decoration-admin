@@ -1,0 +1,162 @@
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { ButtonModule } from 'primeng/button';
+import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
+import { MessageModule } from 'primeng/message';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { GalleryManagementService, GalleryItem } from '../../../core/services/gallery-management.service';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+
+@Component({
+  selector: 'app-gallery-list',
+  standalone: true,
+  imports: [
+    CommonModule,
+    RouterLink,
+    ButtonModule,
+    TableModule,
+    TagModule,
+    MessageModule,
+    ProgressSpinnerModule
+  ],
+  template: `
+    <div class="space-y-6">
+      <header class="flex justify-between items-center gap-4 flex-wrap">
+        <div>
+          <h1 class="text-3xl font-bold text-slate-800">Gestion de la Galerie</h1>
+          <p class="text-slate-500">Gérez les photos des clientes et les vidéos des réseaux sociaux.</p>
+        </div>
+
+        <button pButton type="button" label="Ajouter un média" icon="pi pi-plus" [routerLink]="['/gallery/new']"></button>
+      </header>
+
+      <p-message *ngIf="error" severity="error">{{ error }}</p-message>
+
+      <div class="table-shell bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+        <div *ngIf="isLoading" class="p-10 grid justify-items-center gap-3 color-slate-500">
+          <p-progressSpinner strokeWidth="4" ariaLabel="loading"></p-progressSpinner>
+          <p>Chargement de la galerie...</p>
+        </div>
+
+        <p-table
+          *ngIf="!isLoading"
+          [value]="items"
+          [paginator]="true"
+          [rows]="10"
+          [rowsPerPageOptions]="[10, 20, 50]"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="{first} à {last} sur {totalRecords}"
+          [tableStyle]="{ 'min-width': '62rem' }"
+          dataKey="_id"
+          responsiveLayout="scroll"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th style="width: 15rem">Média</th>
+              <th pSortableColumn="title">Titre <p-sortIcon field="title"></p-sortIcon></th>
+              <th pSortableColumn="category">Catégorie <p-sortIcon field="category"></p-sortIcon></th>
+              <th pSortableColumn="type">Type <p-sortIcon field="type"></p-sortIcon></th>
+              <th pSortableColumn="isActive">État <p-sortIcon field="isActive"></p-sortIcon></th>
+              <th style="width: 9rem">Actions</th>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-row>
+            <tr>
+              <td>
+                <div class="w-24 h-24 rounded-lg bg-slate-100 overflow-hidden border border-slate-200">
+                  <ng-container [ngSwitch]="row.type">
+                    <img *ngSwitchCase="'image'" [src]="row.url" class="w-full h-full object-cover">
+                    <div *ngSwitchCase="'video'" class="w-full h-full flex flex-col items-center justify-center bg-slate-800 text-white p-2">
+                       <i class="pi pi-video text-xl mb-1"></i>
+                       <span class="text-[10px] text-center truncate w-full">Vidéo</span>
+                    </div>
+                    <div *ngSwitchDefault class="w-full h-full flex flex-col items-center justify-center bg-slate-200 text-slate-500 p-2">
+                       <i class="pi pi-link text-xl mb-1"></i>
+                       <span class="text-[10px] text-center truncate w-full">Embed</span>
+                    </div>
+                  </ng-container>
+                </div>
+              </td>
+              <td><span class="font-semibold text-slate-800">{{ row.title }}</span></td>
+              <td>
+                <p-tag [value]="row.category" severity="secondary"></p-tag>
+              </td>
+              <td>
+                <span class="flex items-center gap-1 text-sm text-slate-500">
+                  <i [class]="row.type === 'image' ? 'pi pi-image' : 'pi pi-video'"></i>
+                  {{ row.type }}
+                </span>
+              </td>
+              <td>
+                <p-tag
+                  [value]="row.isActive ? 'Actif' : 'Inactif'"
+                  [severity]="row.isActive ? 'success' : 'warn'"
+                ></p-tag>
+              </td>
+              <td>
+                <div class="flex gap-1">
+                  <button pButton type="button" icon="pi pi-pencil" [text]="true" [rounded]="true" [routerLink]="['/gallery/edit', row._id]"></button>
+                  <button pButton type="button" icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" [disabled]="deletingId === row._id" (click)="deleteItem(row._id)"></button>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="6">
+                <div class="p-12 text-center text-slate-500">
+                  <i class="pi pi-images text-3xl mb-2"></i>
+                  <p>Aucun média trouvé dans la galerie.</p>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
+  `
+})
+export class GalleryListComponent implements OnInit {
+  items: GalleryItem[] = [];
+  isLoading = false;
+  error?: string;
+  deletingId?: string;
+
+  constructor(private galleryService: GalleryManagementService) {}
+
+  async ngOnInit() {
+    await this.loadItems();
+  }
+
+  async loadItems() {
+    this.error = undefined;
+    this.isLoading = true;
+    try {
+      this.items = await firstValueFrom(this.galleryService.getGalleryItems());
+    } catch {
+      this.error = 'Impossible de charger la galerie.';
+      this.items = [];
+    } finally {
+      this.isLoading = false;
+    }
+  }
+
+  async deleteItem(id: string) {
+    if (!confirm('Êtes-vous sûr de vouloir supprimer ce média ?')) return;
+
+    this.deletingId = id;
+    try {
+      await firstValueFrom(this.galleryService.deleteItem(id));
+      await this.loadItems();
+    } catch {
+      this.error = 'Suppression impossible pour le moment.';
+    } finally {
+      this.deletingId = undefined;
+    }
+  }
+}
