@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
@@ -39,7 +39,7 @@ import { UserManagementService, AdminUser } from '../../core/services/user-manag
       </header>
 
       <!-- Search and Filters -->
-      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex gap-4 flex-wrap items-center">
+      <div class="bg-surface p-4 rounded-xl shadow-sm border border-slate-100 flex gap-4 flex-wrap items-center">
         <mat-form-field appearance="outline" class="flex-1 min-w-[300px] search-field">
           <mat-label>Rechercher un utilisateur</mat-label>
           <input matInput [(ngModel)]="searchQuery" (ngModelChange)="onSearchChange($event)" placeholder="Nom, Email ou Téléphone...">
@@ -65,7 +65,7 @@ import { UserManagementService, AdminUser } from '../../core/services/user-manag
         </mat-form-field>
       </div>
 
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+      <div class="table-shell border border-slate-100 overflow-hidden">
         <div *ngIf="isLoading" class="p-8 text-center text-slate-500 flex flex-col items-center gap-2">
            <mat-icon class="animate-spin">sync</mat-icon>
            <span>Chargement des utilisateurs...</span>
@@ -159,7 +159,11 @@ import { UserManagementService, AdminUser } from '../../core/services/user-manag
   `,
   styles: [`
     .search-field ::ng-deep .mat-mdc-text-field-wrapper {
-      background-color: white !important;
+      background-color: var(--surface) !important;
+    }
+    .table-shell {
+      background-color: var(--surface);
+      border-radius: 1rem;
     }
   `]
 })
@@ -182,7 +186,10 @@ export class UserListComponent implements OnInit {
 
   private searchSubject = new Subject<string>();
 
-  constructor(private userService: UserManagementService) {
+  constructor(
+    private userService: UserManagementService,
+    private cdr: ChangeDetectorRef
+  ) {
     this.searchSubject.pipe(
       debounceTime(400),
       distinctUntilChanged()
@@ -228,6 +235,7 @@ export class UserListComponent implements OnInit {
       this.users = [];
     } finally {
       this.isLoading = false;
+      this.cdr.detectChanges();
     }
   }
 

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -36,7 +36,7 @@ import { OrderService, Order, OrderStatus } from '../../../core/services/order.s
         </div>
       </header>
 
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+      <div class="bg-surface rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
         
         <mat-tab-group (selectedTabChange)="onTabChange($event)" color="primary">
           <mat-tab label="Toutes"></mat-tab>
@@ -109,7 +109,10 @@ export class OrderListComponent implements OnInit {
   error?: string;
   currentStatus: string = '';
 
-  constructor(private orderService: OrderService) { }
+  constructor(
+    private orderService: OrderService,
+    private cdr: ChangeDetectorRef
+  ) { }
 
   async ngOnInit() { 
     await this.loadOrders(); 
@@ -124,6 +127,7 @@ export class OrderListComponent implements OnInit {
       this.error = 'Erreur lors du chargement des commandes.';
     } finally {
       this.isLoading = false;
+      this.cdr.detectChanges();
     }
   }
 

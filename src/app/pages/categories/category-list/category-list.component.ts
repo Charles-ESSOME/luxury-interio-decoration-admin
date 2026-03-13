@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -34,10 +34,10 @@ import { CategoryManagementService, Category } from '../../../core/services/cate
 
       <p-message *ngIf="error" severity="error">{{ error }}</p-message>
 
-      <div class="table-shell bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-        <div *ngIf="isLoading" class="p-10 grid justify-items-center gap-3 color-slate-500">
+      <div class="table-shell border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+        <div *ngIf="isLoading" class="p-10 grid justify-items-center gap-3">
           <p-progressSpinner strokeWidth="4" ariaLabel="loading"></p-progressSpinner>
-          <p>Chargement des catégories...</p>
+          <p class="text-slate-500">Chargement des catégories...</p>
         </div>
 
         <p-table
@@ -111,7 +111,10 @@ export class CategoryListComponent implements OnInit {
   error?: string;
   deletingId?: string;
 
-  constructor(private categoryService: CategoryManagementService) {}
+  constructor(
+    private categoryService: CategoryManagementService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   async ngOnInit() {
     await this.loadCategories();
@@ -128,6 +131,7 @@ export class CategoryListComponent implements OnInit {
       this.categories = [];
     } finally {
       this.isLoading = false;
+      this.cdr.detectChanges();
     }
   }
 

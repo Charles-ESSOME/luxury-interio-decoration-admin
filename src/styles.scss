@@ -32,6 +32,8 @@ html, body { height: 100%; margin: 0; }
   --border-default: #e2e8f0;
   --hover-soft: #f8fafc;
   --hover-strong: #1e293b;
+  --bg-translucent: rgba(255, 255, 255, 0.8);
+  --border-translucent: rgba(0, 0, 0, 0.1);
 }
 
 [data-theme='dark'] {
@@ -50,6 +52,8 @@ html, body { height: 100%; margin: 0; }
   --border-default: #334155;
   --hover-soft: #1e293b;
   --hover-strong: #0f172a;
+  --bg-translucent: rgba(15, 23, 42, 0.8);
+  --border-translucent: rgba(255, 255, 255, 0.1);
 }
 
 body {
@@ -57,6 +61,8 @@ body {
   background-color: var(--app-bg);
   color: var(--text-primary);
   transition: background-color 0.2s ease, color 0.2s ease;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* ═══ Utility Classes ═══ */

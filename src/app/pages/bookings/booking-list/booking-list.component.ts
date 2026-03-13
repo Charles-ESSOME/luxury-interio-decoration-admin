@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
@@ -41,7 +41,7 @@ import { BookingService, Booking, BookingStatus } from '../../../core/services/b
           <ng-container matColumnDef="service">
             <th mat-header-cell *matHeaderCellDef>Prestation</th>
             <td mat-cell *matCellDef="let row">
-              <div class="text-sm">{{row.serviceId?.name || 'Service supprimé'}}</div>
+              <div class="text-sm font-medium">{{row.serviceId?.name || 'Service supprimé'}}</div>
               <div class="text-xs text-slate-400">{{row.durationMin}} min</div>
             </td>
           </ng-container>
@@ -80,7 +80,7 @@ import { BookingService, Booking, BookingStatus } from '../../../core/services/b
           <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
         </table>
 
-        <div *ngIf="bookings.length === 0" class="p-20 text-center text-slate-400">
+        <div *ngIf="bookings.length === 0 && !isLoading" class="p-20 text-center text-slate-400">
           <mat-icon class="text-6xl mb-4">calendar_today</mat-icon>
           <p>Aucune réservation prévue pour le moment.</p>
         </div>
@@ -95,7 +95,10 @@ export class BookingListComponent implements OnInit {
   error?: string;
   updatingId?: string;
 
-  constructor(private bookingService: BookingService) { }
+  constructor(
+    private bookingService: BookingService,
+    private cdr: ChangeDetectorRef
+  ) { }
 
   async ngOnInit() { await this.loadBookings(); }
 
@@ -110,6 +113,7 @@ export class BookingListComponent implements OnInit {
       this.bookings = [];
     } finally {
       this.isLoading = false;
+      this.cdr.detectChanges();
     }
   }
 
@@ -127,10 +131,10 @@ export class BookingListComponent implements OnInit {
 
   getStatusClass(status: string): Record<string, boolean> {
     return {
-      'bg-slate-100 text-slate-500': status === 'pending',
-      'bg-blue-100 text-blue-600': status === 'confirmed',
-      'bg-green-100 text-green-600': status === 'completed',
-      'bg-red-100 text-red-600': status === 'cancelled'
+      'bg-slate-100 text-slate-600': status === 'pending',
+      'bg-blue-100/10 text-blue-600': status === 'confirmed',
+      'bg-green-100/10 text-green-600': status === 'completed',
+      'bg-red-100/10 text-red-600': status === 'cancelled'
     };
   }
 }

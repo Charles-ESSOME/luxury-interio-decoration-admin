@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
@@ -29,7 +29,7 @@ import { StatsService, DashboardStats } from '../../core/services/stats.service'
       <!-- Stats Grid -->
       <div *ngIf="!isLoading && stats" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4 transition-transform hover:scale-[1.02]">
-          <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
+          <div class="w-12 h-12 rounded-xl bg-blue-100/10 text-blue-600 flex items-center justify-center">
             <mat-icon>payments</mat-icon>
           </div>
           <div>
@@ -39,7 +39,7 @@ import { StatsService, DashboardStats } from '../../core/services/stats.service'
         </div>
 
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4 transition-transform hover:scale-[1.02]">
-          <div class="w-12 h-12 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
+          <div class="w-12 h-12 rounded-xl bg-orange-100/10 text-orange-600 flex items-center justify-center">
             <mat-icon>shopping_bag</mat-icon>
           </div>
           <div>
@@ -49,7 +49,7 @@ import { StatsService, DashboardStats } from '../../core/services/stats.service'
         </div>
 
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4 transition-transform hover:scale-[1.02]">
-          <div class="w-12 h-12 rounded-xl bg-green-100 text-green-600 flex items-center justify-center">
+          <div class="w-12 h-12 rounded-xl bg-green-100/10 text-green-600 flex items-center justify-center">
             <mat-icon>event_available</mat-icon>
           </div>
           <div>
@@ -59,7 +59,7 @@ import { StatsService, DashboardStats } from '../../core/services/stats.service'
         </div>
 
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4 transition-transform hover:scale-[1.02]">
-          <div class="w-12 h-12 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center">
+          <div class="w-12 h-12 rounded-xl bg-purple-100/10 text-purple-600 flex items-center justify-center">
             <mat-icon>inventory_2</mat-icon>
           </div>
           <div>
@@ -159,7 +159,10 @@ export class DashboardComponent implements OnInit {
   isLoading = true;
   error?: string;
 
-  constructor(private statsService: StatsService) { }
+  constructor(
+    private statsService: StatsService,
+    private cdr: ChangeDetectorRef
+  ) { }
 
   async ngOnInit() {
     this.isLoading = true;
@@ -170,6 +173,7 @@ export class DashboardComponent implements OnInit {
       this.error = 'Impossible de charger les statistiques. Veuillez réessayer plus tard.';
     } finally {
       this.isLoading = false;
+      this.cdr.detectChanges();
     }
   }
 

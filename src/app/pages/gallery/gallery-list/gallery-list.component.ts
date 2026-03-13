@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -35,10 +35,10 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
       <p-message *ngIf="error" severity="error">{{ error }}</p-message>
 
-      <div class="table-shell bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-        <div *ngIf="isLoading" class="p-10 grid justify-items-center gap-3 color-slate-500">
+      <div class="table-shell border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+        <div *ngIf="isLoading" class="p-10 grid justify-items-center gap-3">
           <p-progressSpinner strokeWidth="4" ariaLabel="loading"></p-progressSpinner>
-          <p>Chargement de la galerie...</p>
+          <p class="text-slate-500">Chargement de la galerie...</p>
         </div>
 
         <p-table
@@ -70,11 +70,11 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
                 <div class="w-24 h-24 rounded-lg bg-slate-100 overflow-hidden border border-slate-200">
                   <ng-container [ngSwitch]="row.type">
                     <img *ngSwitchCase="'image'" [src]="row.url" class="w-full h-full object-cover">
-                    <div *ngSwitchCase="'video'" class="w-full h-full flex flex-col items-center justify-center bg-slate-800 text-white p-2">
+                    <div *ngSwitchCase="'video'" class="w-full h-full flex flex-col items-center justify-center bg-slate-900 text-admin-accent p-2">
                        <i class="pi pi-video text-xl mb-1"></i>
-                       <span class="text-[10px] text-center truncate w-full">Vidéo</span>
+                       <span class="text-[10px] text-center truncate w-full font-bold">Vidéo</span>
                     </div>
-                    <div *ngSwitchDefault class="w-full h-full flex flex-col items-center justify-center bg-slate-200 text-slate-500 p-2">
+                    <div *ngSwitchDefault class="w-full h-full flex flex-col items-center justify-center bg-slate-100/50 text-slate-400 p-2">
                        <i class="pi pi-link text-xl mb-1"></i>
                        <span class="text-[10px] text-center truncate w-full">Embed</span>
                     </div>
@@ -127,7 +127,10 @@ export class GalleryListComponent implements OnInit {
   error?: string;
   deletingId?: string;
 
-  constructor(private galleryService: GalleryManagementService) {}
+  constructor(
+    private galleryService: GalleryManagementService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   async ngOnInit() {
     await this.loadItems();
@@ -143,6 +146,7 @@ export class GalleryListComponent implements OnInit {
       this.items = [];
     } finally {
       this.isLoading = false;
+      this.cdr.detectChanges();
     }
   }
 

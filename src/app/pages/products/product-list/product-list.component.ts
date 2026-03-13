@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -107,21 +107,21 @@ import { ProductService, Product } from '../../../core/services/product.service'
       flex-wrap: wrap;
     }
     .table-shell {
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border-default);
       border-radius: 1rem;
       overflow: hidden;
-      background: #fff;
+      background: var(--surface);
     }
     .loading-box {
       padding: 2.5rem;
       display: grid;
       justify-items: center;
       gap: 0.75rem;
-      color: #64748b;
+      color: var(--text-muted);
     }
     .product-name {
       font-weight: 600;
-      color: #0f172a;
+      color: var(--text-primary);
     }
     .actions {
       display: flex;
@@ -130,7 +130,7 @@ import { ProductService, Product } from '../../../core/services/product.service'
     .empty-state {
       padding: 3rem 1rem;
       text-align: center;
-      color: #64748b;
+      color: var(--text-muted);
     }
     .empty-state i {
       font-size: 2rem;
@@ -145,7 +145,10 @@ export class ProductListComponent implements OnInit {
   error?: string;
   deletingId?: string;
 
-  constructor(private productService: ProductService) {}
+  constructor(
+    private productService: ProductService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   async ngOnInit() {
     await this.loadProducts();
@@ -162,6 +165,7 @@ export class ProductListComponent implements OnInit {
       this.products = [];
     } finally {
       this.isLoading = false;
+      this.cdr.detectChanges();
     }
   }
 

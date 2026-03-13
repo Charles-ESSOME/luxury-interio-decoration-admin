@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormArray } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -8,6 +8,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSelectModule } from '@angular/material/select';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatDividerModule } from '@angular/material/divider';
 import { firstValueFrom } from 'rxjs';
@@ -28,23 +29,31 @@ import { CategoryManagementService, Category } from '../../../core/services/cate
     MatIconModule,
     MatTabsModule,
     MatSlideToggleModule,
-    MatDividerModule
+    MatDividerModule,
+    ProgressSpinnerModule
   ],
   template: `
     <div class="max-w-5xl mx-auto space-y-8 pb-12">
       <header class="flex items-center gap-4">
-        <button mat-icon-button routerLink="/products">
+        <button mat-icon-button routerLink="/products" class="bg-surface border border-slate-100 shadow-sm">
           <mat-icon>arrow_back</mat-icon>
         </button>
         <div>
-          <h1 class="text-3xl font-bold text-slate-800">{{ isEditMode ? 'Modifier le Produit' : 'Nouveau Produit' }}</h1>
+          <h1 class="text-3xl font-bold text-slate-800 tracking-tight">{{ isEditMode ? 'Modifier le Produit' : 'Nouveau Produit' }}</h1>
           <p class="text-slate-500">Edition avancée : images, variantes et SEO.</p>
         </div>
       </header>
 
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-        <div *ngIf="isLoading" class="p-8 text-center text-slate-500">Chargement du produit...</div>
-        <div *ngIf="error" class="p-4 bg-red-50 text-red-600 border-b border-red-100">{{ error }}</div>
+      <div class="table-shell border border-slate-100 shadow-sm overflow-hidden">
+        <div *ngIf="isLoading" class="p-20 flex flex-col items-center justify-center gap-4">
+          <p-progressSpinner strokeWidth="4"></p-progressSpinner>
+          <p class="text-slate-500 font-medium">Récupération des données...</p>
+        </div>
+        
+        <div *ngIf="error" class="p-6 bg-red-50/50 text-red-600 border-b border-red-100 flex items-center gap-3">
+          <mat-icon>error_outline</mat-icon>
+          <span class="font-medium">{{ error }}</span>
+        </div>
 
         <form [formGroup]="productForm" (ngSubmit)="onSubmit()" *ngIf="!isLoading">
           <mat-tab-group color="primary">
@@ -114,7 +123,7 @@ import { CategoryManagementService, Category } from '../../../core/services/cate
               <div class="p-8 space-y-6">
                 <div formArrayName="images" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div *ngFor="let img of imagesArray.controls; let i=index" [formGroupName]="i" 
-                       class="p-4 border border-slate-200 rounded-xl flex flex-col gap-4 bg-slate-50 relative group">
+                       class="p-4 border border-slate-200 rounded-xl flex flex-col gap-4 bg-surface relative group">
                     
                     <button type="button" mat-icon-button color="warn" class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity" (click)="removeImage(i)">
                       <mat-icon>delete</mat-icon>
@@ -147,7 +156,7 @@ import { CategoryManagementService, Category } from '../../../core/services/cate
               <div class="p-8 space-y-6">
                 <div formArrayName="variants" class="space-y-4">
                   <div *ngFor="let variant of variantsArray.controls; let i=index" [formGroupName]="i" 
-                       class="p-6 border border-slate-200 rounded-2xl grid grid-cols-1 md:grid-cols-4 gap-4 bg-slate-50 items-start relative group">
+                       class="p-6 border border-slate-200 rounded-2xl grid grid-cols-1 md:grid-cols-4 gap-4 bg-surface items-start relative group">
                     
                     <button type="button" mat-icon-button color="warn" class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity" (click)="removeVariant(i)">
                       <mat-icon>delete</mat-icon>
@@ -204,7 +213,7 @@ import { CategoryManagementService, Category } from '../../../core/services/cate
 
           </mat-tab-group>
 
-          <div class="p-6 bg-slate-50 border-t border-slate-100 flex justify-end gap-4">
+          <div class="p-6 bg-surface border-t border-slate-100 flex justify-end gap-4">
             <button mat-stroked-button type="button" routerLink="/products">Annuler</button>
             <button mat-flat-button color="primary" [disabled]="productForm.invalid || isSubmitting" type="submit">
               <mat-icon *ngIf="!isSubmitting">save</mat-icon>
@@ -215,7 +224,21 @@ import { CategoryManagementService, Category } from '../../../core/services/cate
         </form>
       </div>
     </div>
-  `
+  `,
+  styles: [`
+    .table-shell {
+      background-color: var(--surface);
+      border-radius: 1.5rem;
+    }
+    ::ng-deep .mat-mdc-tab-body-wrapper {
+      background-color: transparent !important;
+    }
+    ::ng-deep .mat-mdc-tab-group {
+      --mat-tab-header-active-label-text-color: var(--admin-accent);
+      --mat-tab-header-active-ripple-color: var(--admin-accent);
+      --mat-tab-header-inactive-label-text-color: var(--text-muted);
+    }
+  `]
 })
 export class ProductFormComponent implements OnInit {
   productForm: FormGroup;
@@ -231,7 +254,8 @@ export class ProductFormComponent implements OnInit {
     private productService: ProductService,
     private categoryService: CategoryManagementService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {
     this.productForm = this.fb.group({
       name: ['', Validators.required],
@@ -260,6 +284,7 @@ export class ProductFormComponent implements OnInit {
       await this.loadProduct();
     } else {
       this.isLoading = false;
+      this.cdr.detectChanges();
     }
   }
 
@@ -312,6 +337,7 @@ export class ProductFormComponent implements OnInit {
       this.error = 'Impossible de charger ce produit.';
     } finally {
       this.isLoading = false;
+      this.cdr.detectChanges();
     }
   }
 
