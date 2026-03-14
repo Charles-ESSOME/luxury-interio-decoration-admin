@@ -3,10 +3,11 @@
 # ────────────────────────────────────────────
 FROM node:20-alpine AS build
 WORKDIR /app
+ARG NG_BUILD_CONFIGURATION=production
 COPY package*.json ./
 RUN npm ci --prefer-offline
 COPY . .
-RUN npx ng build --configuration production
+RUN npx ng build --configuration ${NG_BUILD_CONFIGURATION}
 
 # ────────────────────────────────────────────
 # Stage 2: Serve with Nginx

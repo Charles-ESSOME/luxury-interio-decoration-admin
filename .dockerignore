@@ -1,0 +1,9 @@
+node_modules
+dist
+.angular
+.git
+.qodo
+.vscode
+*.log
+npm-debug.log*
+
