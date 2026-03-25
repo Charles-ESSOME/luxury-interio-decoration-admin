@@ -9,7 +9,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MessageService } from 'primeng/api';
 import { GalleryManagementService } from '../../../core/services/gallery-management.service';
+import { UploadService } from '../../../core/services/upload.service';
 
 @Component({
   selector: 'app-gallery-form',
@@ -38,7 +40,6 @@ import { GalleryManagementService } from '../../../core/services/gallery-managem
       </header>
 
       <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-100">
-        <div *ngIf="error" class="mb-4 p-4 bg-red-50 text-red-600 rounded-lg border border-red-100">{{ error }}</div>
         
         <form [formGroup]="galleryForm" (ngSubmit)="saveItem()" class="grid grid-cols-1 md:grid-cols-2 gap-6">
           
@@ -66,11 +67,28 @@ import { GalleryManagementService } from '../../../core/services/gallery-managem
             </mat-select>
           </mat-form-field>
 
-          <mat-form-field appearance="outline" class="md:col-span-2">
-            <mat-label>URL du média (Source)</mat-label>
-            <input matInput formControlName="url" placeholder="https://...">
-            <mat-hint>URL de l'image ou lien de la vidéo</mat-hint>
-          </mat-form-field>
+          <div class="md:col-span-2">
+            <span class="block text-sm font-medium text-slate-700 mb-2">Fichier Média (Source)</span>
+            
+            <!-- Interface Upload pour les Images -->
+            <div *ngIf="galleryForm.get('type')?.value === 'image'" class="w-full max-w-sm aspect-video bg-slate-100 rounded-2xl border border-slate-200 overflow-hidden relative cursor-pointer group flex items-center justify-center hover:opacity-90 transition-opacity mb-4"
+                 (click)="!uploadingImage && fileInput.click()">
+              <input type="file" hidden #fileInput (change)="onFileSelected($event)" accept="image/*">
+              <img *ngIf="galleryForm.get('url')?.value && !uploadingImage" [src]="galleryForm.get('url')?.value" class="w-full h-full object-cover">
+              <mat-icon *ngIf="!galleryForm.get('url')?.value && !uploadingImage" class="text-slate-300 !text-6xl !w-16 !h-16">add_photo_alternate</mat-icon>
+              <div *ngIf="uploadingImage" class="absolute inset-0 bg-white/80 flex flex-col items-center justify-center backdrop-blur-sm z-20">
+                <mat-icon class="animate-spin text-admin-accent !text-4xl">sync</mat-icon>
+                <span class="text-xs font-bold text-slate-600 mt-2">Upload...</span>
+              </div>
+            </div>
+
+            <!-- Champ libre pour URL manuelle ou liens Vidéo -->
+            <mat-form-field appearance="outline" class="w-full" subscriptSizing="dynamic">
+              <mat-label *ngIf="galleryForm.get('type')?.value === 'image'">Ou collez l'URL de l'image (https://...)</mat-label>
+              <mat-label *ngIf="galleryForm.get('type')?.value !== 'image'">Lien de la vidéo (Youtube, TikTok, IG...)</mat-label>
+              <input matInput formControlName="url" placeholder="https://...">
+            </mat-form-field>
+          </div>
 
           <mat-form-field appearance="outline" class="md:col-span-2">
             <mat-label>Lien Réseaux Sociaux (Optionnel)</mat-label>
@@ -114,14 +132,16 @@ export class GalleryFormComponent implements OnInit {
   galleryForm: FormGroup;
   isEdit = false;
   loading = false;
-  error?: string;
+  uploadingImage = false;
   itemId?: string;
 
   constructor(
     private fb: FormBuilder,
     private galleryService: GalleryManagementService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private messageService: MessageService,
+    private uploadService: UploadService
   ) {
     this.galleryForm = this.fb.group({
       title: ['', Validators.required],
@@ -146,7 +166,7 @@ export class GalleryFormComponent implements OnInit {
       const item = await firstValueFrom(this.galleryService.getItemById(id));
       this.galleryForm.patchValue(item);
     } catch {
-      this.error = 'Impossible de charger le média.';
+      this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger le média.' });
     }
   }
 
@@ -154,7 +174,6 @@ export class GalleryFormComponent implements OnInit {
     if (this.galleryForm.invalid) return;
 
     this.loading = true;
-    this.error = undefined;
 
     try {
       const data = this.galleryForm.value;
@@ -163,11 +182,33 @@ export class GalleryFormComponent implements OnInit {
       } else {
         await firstValueFrom(this.galleryService.createItem(data));
       }
+      this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Média enregistré avec succès.' });
       this.router.navigate(['/gallery']);
     } catch {
-      this.error = "Erreur lors de l'enregistrement.";
+      // Les erreurs sont interceptées par le ErrorInterceptor
     } finally {
       this.loading = false;
+    }
+  }
+
+  async onFileSelected(event: any) {
+    const file: File = event.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Fichier trop lourd (5MB max).' });
+        return;
+      }
+      this.uploadingImage = true;
+      try {
+        const url = await this.uploadService.uploadFileAsync(file);
+        this.galleryForm.patchValue({ url: url });
+        this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Image uploadee avec succès.' });
+      } catch (err) {
+        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Echec de l'upload de l'image." });
+      } finally {
+        this.uploadingImage = false;
+        event.target.value = '';
+      }
     }
   }
 }

@@ -9,7 +9,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatChipsModule } from '@angular/material/chips';
+import { MessageService } from 'primeng/api';
 import { BlogManagementService } from '../../../core/services/blog-management.service';
+import { UploadService } from '../../../core/services/upload.service';
 
 @Component({
   selector: 'app-blog-form',
@@ -38,7 +40,6 @@ import { BlogManagementService } from '../../../core/services/blog-management.se
       </header>
 
       <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-100">
-        <div *ngIf="error" class="mb-4 p-4 bg-red-50 text-red-600 rounded-lg border border-red-100">{{ error }}</div>
         
         <form [formGroup]="postForm" (ngSubmit)="savePost()" class="grid grid-cols-1 md:grid-cols-2 gap-6">
           
@@ -62,10 +63,28 @@ import { BlogManagementService } from '../../../core/services/blog-management.se
             <textarea matInput formControlName="content" rows="12" placeholder="Écrivez votre article ici..."></textarea>
           </mat-form-field>
 
-          <mat-form-field appearance="outline">
-            <mat-label>Image principale (URL)</mat-label>
-            <input matInput formControlName="mainImage" placeholder="https://...">
-          </mat-form-field>
+          <div class="md:col-span-2">
+            <span class="block text-sm font-medium text-slate-700 mb-2">Image principale</span>
+            <div class="w-full max-w-sm aspect-video bg-slate-100 rounded-2xl border border-slate-200 overflow-hidden relative cursor-pointer group flex items-center justify-center hover:opacity-90 transition-opacity"
+                 (click)="!uploadingImage && fileInput.click()">
+              
+              <input type="file" hidden #fileInput (change)="onFileSelected($event)" accept="image/*">
+              
+              <img *ngIf="postForm.get('mainImage')?.value && !uploadingImage" [src]="postForm.get('mainImage')?.value" class="w-full h-full object-cover">
+              
+              <mat-icon *ngIf="!postForm.get('mainImage')?.value && !uploadingImage" class="text-slate-300 !text-6xl !w-16 !h-16">add_photo_alternate</mat-icon>
+
+              <div *ngIf="uploadingImage" class="absolute inset-0 bg-white/80 flex flex-col items-center justify-center backdrop-blur-sm z-20">
+                <mat-icon class="animate-spin text-admin-accent !text-4xl">sync</mat-icon>
+                <span class="text-xs font-bold text-slate-600 mt-2">Upload...</span>
+              </div>
+            </div>
+            
+            <mat-form-field appearance="outline" class="w-full mt-4" subscriptSizing="dynamic">
+              <mat-label>Ou collez directement l'URL de l'image (https://...)</mat-label>
+              <input matInput formControlName="mainImage">
+            </mat-form-field>
+          </div>
 
           <mat-form-field appearance="outline">
             <mat-label>Auteur</mat-label>
@@ -94,14 +113,16 @@ export class BlogFormComponent implements OnInit {
   postForm: FormGroup;
   isEdit = false;
   loading = false;
-  error?: string;
+  uploadingImage = false;
   postId?: string;
 
   constructor(
     private fb: FormBuilder,
     private blogService: BlogManagementService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private messageService: MessageService,
+    private uploadService: UploadService
   ) {
     this.postForm = this.fb.group({
       title: ['', Validators.required],
@@ -126,9 +147,10 @@ export class BlogFormComponent implements OnInit {
   async loadPost(id: string) {
     try {
       const post = await firstValueFrom(this.blogService.getPostById(id));
+      this.postId = post._id;
       this.postForm.patchValue(post);
     } catch {
-      this.error = "Impossible de charger l'article.";
+      this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger l\'article.' });
     }
   }
 
@@ -139,7 +161,7 @@ export class BlogFormComponent implements OnInit {
       const slug = title
         .toLowerCase()
         .normalize('NFD')
-        .replace(/[\\u0300-\\u036f]/g, '')
+        .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9]/g, '-')
         .replace(/-+/g, '-')
         .replace(/^-|-$/g, '');
@@ -151,7 +173,6 @@ export class BlogFormComponent implements OnInit {
     if (this.postForm.invalid) return;
 
     this.loading = true;
-    this.error = undefined;
 
     try {
       const data = this.postForm.value;
@@ -160,11 +181,33 @@ export class BlogFormComponent implements OnInit {
       } else {
         await firstValueFrom(this.blogService.createPost(data));
       }
+      this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Article enregistré avec succès.' });
       this.router.navigate(['/blog']);
     } catch {
-      this.error = "Erreur lors de l'enregistrement de l'article.";
+      // Global Interceptor gère les erreurs API
     } finally {
       this.loading = false;
+    }
+  }
+
+  async onFileSelected(event: any) {
+    const file: File = event.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Fichier trop lourd (5MB max).' });
+        return;
+      }
+      this.uploadingImage = true;
+      try {
+        const url = await this.uploadService.uploadFileAsync(file);
+        this.postForm.patchValue({ mainImage: url });
+        this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Image uploadee avec succès.' });
+      } catch (err) {
+        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: "Echec de l'upload de l'image." });
+      } finally {
+        this.uploadingImage = false;
+        event.target.value = '';
+      }
     }
   }
 }

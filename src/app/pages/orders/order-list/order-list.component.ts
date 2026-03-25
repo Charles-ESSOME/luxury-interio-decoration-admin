@@ -50,9 +50,14 @@ import { OrderService, Order, OrderStatus } from '../../../core/services/order.s
         <p-table
           [value]="orders"
           [loading]="isLoading"
+          [lazy]="true"
+          (onLazyLoad)="onLazyLoad($event)"
           [paginator]="true"
-          [rows]="10"
+          [rows]="pageSize"
+          [totalRecords]="totalOrders"
           [rowsPerPageOptions]="[10, 20, 50]"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="{first} à {last} sur {totalRecords} commandes"
           responsiveLayout="scroll"
           styleClass="p-datatable-sm"
         >
@@ -77,9 +82,9 @@ import { OrderService, Order, OrderStatus } from '../../../core/services/order.s
                   <span class="text-xs text-slate-500">{{row.shippingAddress?.phone}}</span>
                 </div>
               </td>
-              <td><span class="font-bold text-slate-900">{{row.totalAmount | currency:'EUR'}}</span></td>
+              <td><span class="font-bold text-slate-900">{{row.totalAmount?.toLocaleString('fr-FR')}} FCFA</span></td>
               <td>
-                <p-tag [value]="row.status" [severity]="getSeverity(row.status)"></p-tag>
+                <p-tag [value]="translateStatus(row.status)" [severity]="getSeverity(row.status)"></p-tag>
               </td>
               <td (click)="$event.stopPropagation()">
                 <button mat-icon-button [routerLink]="['/orders', row._id]" color="primary">
@@ -109,6 +114,11 @@ export class OrderListComponent implements OnInit {
   error?: string;
   currentStatus: string = '';
 
+  // Pagination state
+  totalOrders = 0;
+  pageSize = 10;
+  currentPage = 1;
+
   constructor(
     private orderService: OrderService,
     private cdr: ChangeDetectorRef
@@ -118,11 +128,18 @@ export class OrderListComponent implements OnInit {
     await this.loadOrders(); 
   }
 
+  onLazyLoad(event: any) {
+    this.currentPage = Math.floor((event.first ?? 0) / (event.rows ?? this.pageSize)) + 1;
+    this.pageSize = event.rows ?? this.pageSize;
+    this.loadOrders();
+  }
+
   async loadOrders() {
     this.isLoading = true;
     try {
-      const res = await firstValueFrom(this.orderService.getOrders(this.currentStatus));
+      const res = await firstValueFrom(this.orderService.getOrders(this.currentStatus, this.currentPage, this.pageSize));
       this.orders = res.data;
+      this.totalOrders = res.total;
     } catch {
       this.error = 'Erreur lors du chargement des commandes.';
     } finally {
@@ -134,6 +151,7 @@ export class OrderListComponent implements OnInit {
   onTabChange(event: any) {
     const labels = ['', 'pending', 'confirmed', 'shipped', 'delivered', 'cancelled'];
     this.currentStatus = labels[event.index];
+    this.currentPage = 1;
     this.loadOrders();
   }
 
@@ -147,5 +165,17 @@ export class OrderListComponent implements OnInit {
       case 'refunded': return 'danger';
       default: return 'secondary';
     }
+  }
+
+  translateStatus(status: string): string {
+    const map: Record<string, string> = {
+      pending: 'En attente',
+      confirmed: 'Confirmée',
+      shipped: 'Expédiée',
+      delivered: 'Livrée',
+      cancelled: 'Annulée',
+      refunded: 'Remboursée'
+    };
+    return map[status] || status;
   }
 }

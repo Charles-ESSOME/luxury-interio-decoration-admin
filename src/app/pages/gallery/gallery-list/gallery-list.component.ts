@@ -1,26 +1,27 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
 import { GalleryManagementService, GalleryItem } from '../../../core/services/gallery-management.service';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-gallery-list',
   standalone: true,
   imports: [
-    CommonModule,
-    RouterLink,
-    ButtonModule,
-    TableModule,
-    TagModule,
-    MessageModule,
-    ProgressSpinnerModule
+    CommonModule, RouterLink, FormsModule,
+    ButtonModule, TableModule, TagModule, MessageModule, ProgressSpinnerModule,
+    MatFormFieldModule, MatInputModule, MatSelectModule, MatIconModule, MatButtonModule
   ],
   template: `
     <div class="space-y-6">
@@ -29,9 +30,46 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
           <h1 class="text-3xl font-bold text-slate-800">Gestion de la Galerie</h1>
           <p class="text-slate-500">Gérez les photos des clientes et les vidéos des réseaux sociaux.</p>
         </div>
-
         <button pButton type="button" label="Ajouter un média" icon="pi pi-plus" [routerLink]="['/gallery/new']"></button>
       </header>
+
+      <!-- Filters Bar -->
+      <div class="filter-bar">
+        <mat-form-field appearance="outline" class="flex-1 min-w-[200px]">
+          <mat-label>Rechercher...</mat-label>
+          <input matInput [(ngModel)]="searchQuery" (ngModelChange)="applyFilters()" placeholder="Titre du média...">
+          <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="w-44">
+          <mat-label>Type</mat-label>
+          <mat-select [(ngModel)]="typeFilter" (selectionChange)="applyFilters()">
+            <mat-option value="">Tous les types</mat-option>
+            <mat-option value="image">Image</mat-option>
+            <mat-option value="video">Vidéo</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="w-44">
+          <mat-label>Catégorie</mat-label>
+          <mat-select [(ngModel)]="categoryFilter" (selectionChange)="applyFilters()">
+            <mat-option value="">Toutes</mat-option>
+            <mat-option value="locks">Locks</mat-option>
+            <mat-option value="tresses">Tresses</mat-option>
+            <mat-option value="soins">Soins</mat-option>
+            <mat-option value="education">Éducation</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="w-44">
+          <mat-label>État</mat-label>
+          <mat-select [(ngModel)]="statusFilter" (selectionChange)="applyFilters()">
+            <mat-option value="">Tous</mat-option>
+            <mat-option value="active">Actifs</mat-option>
+            <mat-option value="inactive">Inactifs</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <button mat-stroked-button (click)="resetFilters()" *ngIf="searchQuery || typeFilter || categoryFilter || statusFilter">
+          <mat-icon>clear</mat-icon> Réinitialiser
+        </button>
+      </div>
 
       <p-message *ngIf="error" severity="error">{{ error }}</p-message>
 
@@ -43,7 +81,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
         <p-table
           *ngIf="!isLoading"
-          [value]="items"
+          [value]="filteredItems"
           [paginator]="true"
           [rows]="10"
           [rowsPerPageOptions]="[10, 20, 50]"
@@ -55,7 +93,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
         >
           <ng-template pTemplate="header">
             <tr>
-              <th style="width: 15rem">Média</th>
+              <th style="width: 10rem">Média</th>
               <th pSortableColumn="title">Titre <p-sortIcon field="title"></p-sortIcon></th>
               <th pSortableColumn="category">Catégorie <p-sortIcon field="category"></p-sortIcon></th>
               <th pSortableColumn="type">Type <p-sortIcon field="type"></p-sortIcon></th>
@@ -67,24 +105,18 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
           <ng-template pTemplate="body" let-row>
             <tr>
               <td>
-                <div class="w-24 h-24 rounded-lg bg-slate-100 overflow-hidden border border-slate-200">
+                <div class="w-20 h-20 rounded-lg bg-slate-100 overflow-hidden border border-slate-200">
                   <ng-container [ngSwitch]="row.type">
                     <img *ngSwitchCase="'image'" [src]="row.url" class="w-full h-full object-cover">
-                    <div *ngSwitchCase="'video'" class="w-full h-full flex flex-col items-center justify-center bg-slate-900 text-admin-accent p-2">
-                       <i class="pi pi-video text-xl mb-1"></i>
-                       <span class="text-[10px] text-center truncate w-full font-bold">Vidéo</span>
-                    </div>
-                    <div *ngSwitchDefault class="w-full h-full flex flex-col items-center justify-center bg-slate-100/50 text-slate-400 p-2">
-                       <i class="pi pi-link text-xl mb-1"></i>
-                       <span class="text-[10px] text-center truncate w-full">Embed</span>
+                    <div *ngSwitchDefault class="w-full h-full flex flex-col items-center justify-center bg-slate-900 text-white p-2">
+                      <i class="pi pi-video text-xl mb-1"></i>
+                      <span class="text-[10px]">Vidéo</span>
                     </div>
                   </ng-container>
                 </div>
               </td>
               <td><span class="font-semibold text-slate-800">{{ row.title }}</span></td>
-              <td>
-                <p-tag [value]="row.category" severity="secondary"></p-tag>
-              </td>
+              <td><p-tag [value]="row.category" severity="secondary"></p-tag></td>
               <td>
                 <span class="flex items-center gap-1 text-sm text-slate-500">
                   <i [class]="row.type === 'image' ? 'pi pi-image' : 'pi pi-video'"></i>
@@ -92,10 +124,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
                 </span>
               </td>
               <td>
-                <p-tag
-                  [value]="row.isActive ? 'Actif' : 'Inactif'"
-                  [severity]="row.isActive ? 'success' : 'warn'"
-                ></p-tag>
+                <p-tag [value]="row.isActive ? 'Actif' : 'Inactif'" [severity]="row.isActive ? 'success' : 'warn'"></p-tag>
               </td>
               <td>
                 <div class="flex gap-1">
@@ -119,13 +148,31 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
         </p-table>
       </div>
     </div>
-  `
+  `,
+  styles: [`
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      padding: 1rem 1.25rem;
+    }
+  `]
 })
 export class GalleryListComponent implements OnInit {
   items: GalleryItem[] = [];
+  filteredItems: GalleryItem[] = [];
   isLoading = false;
   error?: string;
   deletingId?: string;
+
+  searchQuery = '';
+  typeFilter = '';
+  categoryFilter = '';
+  statusFilter = '';
 
   constructor(
     private galleryService: GalleryManagementService,
@@ -141,18 +188,40 @@ export class GalleryListComponent implements OnInit {
     this.isLoading = true;
     try {
       this.items = await firstValueFrom(this.galleryService.getGalleryItems());
+      this.applyFilters();
     } catch {
       this.error = 'Impossible de charger la galerie.';
       this.items = [];
+      this.filteredItems = [];
     } finally {
       this.isLoading = false;
       this.cdr.detectChanges();
     }
   }
 
+  applyFilters() {
+    let result = [...this.items];
+    if (this.searchQuery) {
+      const q = this.searchQuery.toLowerCase();
+      result = result.filter(i => i.title.toLowerCase().includes(q));
+    }
+    if (this.typeFilter) result = result.filter(i => i.type === this.typeFilter);
+    if (this.categoryFilter) result = result.filter(i => i.category === this.categoryFilter);
+    if (this.statusFilter === 'active') result = result.filter(i => i.isActive);
+    if (this.statusFilter === 'inactive') result = result.filter(i => !i.isActive);
+    this.filteredItems = result;
+  }
+
+  resetFilters() {
+    this.searchQuery = '';
+    this.typeFilter = '';
+    this.categoryFilter = '';
+    this.statusFilter = '';
+    this.applyFilters();
+  }
+
   async deleteItem(id: string) {
     if (!confirm('Êtes-vous sûr de vouloir supprimer ce média ?')) return;
-
     this.deletingId = id;
     try {
       await firstValueFrom(this.galleryService.deleteItem(id));

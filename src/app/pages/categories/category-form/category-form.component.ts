@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -94,7 +94,8 @@ export class CategoryFormComponent implements OnInit {
     private fb: FormBuilder,
     private categoryService: CategoryManagementService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {
     this.categoryForm = this.fb.group({
       name: ['', Validators.required],
@@ -118,8 +119,10 @@ export class CategoryFormComponent implements OnInit {
     try {
       const cat = await firstValueFrom(this.categoryService.getCategoryById(id));
       this.categoryForm.patchValue(cat);
+      this.cdr.detectChanges();
     } catch {
       this.error = 'Impossible de charger la catégorie.';
+      this.cdr.detectChanges();
     }
   }
 

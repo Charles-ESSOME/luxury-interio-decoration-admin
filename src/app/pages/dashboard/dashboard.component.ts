@@ -11,13 +11,18 @@ import { StatsService, DashboardStats } from '../../core/services/stats.service'
   imports: [CommonModule, MatIconModule, RouterLink],
   template: `
     <div class="space-y-8">
-      <header class="flex justify-between items-center">
+      <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 class="text-3xl font-bold text-slate-800">Tableau de Bord</h1>
-          <p class="text-slate-500">Bienvenue dans votre interface de gestion Dread Locks by CM2.</p>
+          <h1 class="text-3xl font-bold text-slate-800">{{ greeting }} 👋</h1>
+          <p class="text-slate-500">Voici un résumé de l'activité de votre boutique Dread Locks by CM2.</p>
         </div>
-        <div *ngIf="stats" class="text-xs text-slate-400 italic">
-          Mis à jour le {{ stats.lastUpdated | date:'short' }}
+        <div class="flex gap-3">
+          <a routerLink="/products/new" class="inline-flex items-center gap-2 px-4 py-2 bg-admin-accent text-white rounded-xl text-sm font-semibold hover:opacity-90 transition-all shadow-sm">
+            <mat-icon class="text-[18px] h-5 w-5">add</mat-icon> Nouveau Produit
+          </a>
+          <a routerLink="/orders" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-800 text-white rounded-xl text-sm font-semibold hover:bg-slate-700 transition-all shadow-sm">
+            <mat-icon class="text-[18px] h-5 w-5">shopping_bag</mat-icon> Commandes
+          </a>
         </div>
       </header>
 
@@ -28,43 +33,43 @@ import { StatsService, DashboardStats } from '../../core/services/stats.service'
 
       <!-- Stats Grid -->
       <div *ngIf="!isLoading && stats" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4 transition-transform hover:scale-[1.02]">
-          <div class="w-12 h-12 rounded-xl bg-blue-100/10 text-blue-600 flex items-center justify-center">
+        <div class="bg-gradient-to-br from-blue-500 to-blue-600 p-6 rounded-2xl shadow-lg flex items-center gap-4 transition-transform hover:scale-[1.02]">
+          <div class="w-12 h-12 rounded-xl bg-white/20 text-white flex items-center justify-center">
             <mat-icon>payments</mat-icon>
           </div>
           <div>
-            <p class="text-sm font-medium text-slate-500">CA Total</p>
-            <p class="text-2xl font-bold text-slate-800">{{ stats.totalRevenue | currency:'EUR':'symbol' }}</p>
+            <p class="text-sm font-medium text-blue-100">CA Total</p>
+            <p class="text-2xl font-bold text-white">{{ stats.totalRevenue?.toLocaleString('fr-FR') }} FCFA</p>
           </div>
         </div>
 
-        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4 transition-transform hover:scale-[1.02]">
-          <div class="w-12 h-12 rounded-xl bg-orange-100/10 text-orange-600 flex items-center justify-center">
+        <div class="bg-gradient-to-br from-orange-400 to-orange-500 p-6 rounded-2xl shadow-lg flex items-center gap-4 transition-transform hover:scale-[1.02]">
+          <div class="w-12 h-12 rounded-xl bg-white/20 text-white flex items-center justify-center">
             <mat-icon>shopping_bag</mat-icon>
           </div>
           <div>
-            <p class="text-sm font-medium text-slate-500">Commandes du mois</p>
-            <p class="text-2xl font-bold text-slate-800">{{ stats.monthlyOrders }}</p>
+            <p class="text-sm font-medium text-orange-100">Commandes du mois</p>
+            <p class="text-2xl font-bold text-white">{{ stats.monthlyOrders }}</p>
           </div>
         </div>
 
-        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4 transition-transform hover:scale-[1.02]">
-          <div class="w-12 h-12 rounded-xl bg-green-100/10 text-green-600 flex items-center justify-center">
+        <div class="bg-gradient-to-br from-green-500 to-emerald-600 p-6 rounded-2xl shadow-lg flex items-center gap-4 transition-transform hover:scale-[1.02]">
+          <div class="w-12 h-12 rounded-xl bg-white/20 text-white flex items-center justify-center">
             <mat-icon>event_available</mat-icon>
           </div>
           <div>
-            <p class="text-sm font-medium text-slate-500">Réservations du mois</p>
-            <p class="text-2xl font-bold text-slate-800">{{ stats.monthlyBookings }}</p>
+            <p class="text-sm font-medium text-green-100">Réservations du mois</p>
+            <p class="text-2xl font-bold text-white">{{ stats.monthlyBookings }}</p>
           </div>
         </div>
 
-        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4 transition-transform hover:scale-[1.02]">
-          <div class="w-12 h-12 rounded-xl bg-purple-100/10 text-purple-600 flex items-center justify-center">
+        <div class="bg-gradient-to-br from-purple-500 to-indigo-600 p-6 rounded-2xl shadow-lg flex items-center gap-4 transition-transform hover:scale-[1.02]">
+          <div class="w-12 h-12 rounded-xl bg-white/20 text-white flex items-center justify-center">
             <mat-icon>inventory_2</mat-icon>
           </div>
           <div>
-            <p class="text-sm font-medium text-slate-500">Produits au catalogue</p>
-            <p class="text-2xl font-bold text-slate-800">{{ stats.totalProducts }}</p>
+            <p class="text-sm font-medium text-purple-100">Produits au catalogue</p>
+            <p class="text-2xl font-bold text-white">{{ stats.totalProducts }}</p>
           </div>
         </div>
       </div>
@@ -105,10 +110,10 @@ import { StatsService, DashboardStats } from '../../core/services/stats.service'
                       <td class="px-6 py-4">
                         <span class="px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-tighter"
                               [ngClass]="getStatusClass(order.status)">
-                          {{ order.status }}
+                          {{ translateStatus(order.status) }}
                         </span>
                       </td>
-                      <td class="px-6 py-4 font-bold text-slate-900">{{ order.totalAmount | currency:'EUR' }}</td>
+                      <td class="px-6 py-4 font-bold text-slate-800">{{ order.totalAmount?.toLocaleString('fr-FR') }} FCFA</td>
                       <td class="px-6 py-4 text-right">
                         <button mat-icon-button color="primary" [routerLink]="['/orders', order._id]">
                           <mat-icon class="text-sm">visibility</mat-icon>
@@ -158,6 +163,7 @@ export class DashboardComponent implements OnInit {
   stats?: DashboardStats;
   isLoading = true;
   error?: string;
+  greeting = 'Bonjour';
 
   constructor(
     private statsService: StatsService,
@@ -165,6 +171,11 @@ export class DashboardComponent implements OnInit {
   ) { }
 
   async ngOnInit() {
+    const hour = new Date().getHours();
+    if (hour < 12) this.greeting = 'Bonjour';
+    else if (hour < 18) this.greeting = 'Bon après-midi';
+    else this.greeting = 'Bonsoir';
+
     this.isLoading = true;
     this.error = undefined;
     try {
@@ -186,5 +197,17 @@ export class DashboardComponent implements OnInit {
       case 'cancelled': return 'bg-red-100 text-red-700';
       default: return 'bg-slate-100 text-slate-600';
     }
+  }
+
+  translateStatus(status: string): string {
+    const map: Record<string, string> = {
+      pending: 'En attente',
+      confirmed: 'Confirmée',
+      shipped: 'Expédiée',
+      delivered: 'Livrée',
+      cancelled: 'Annulée',
+      refunded: 'Remboursée'
+    };
+    return map[status] || status;
   }
 }

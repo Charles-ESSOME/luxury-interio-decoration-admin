@@ -1,25 +1,27 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
 import { CategoryManagementService, Category } from '../../../core/services/category-management.service';
 
 @Component({
   selector: 'app-category-list',
   standalone: true,
   imports: [
-    CommonModule,
-    RouterLink,
-    ButtonModule,
-    TableModule,
-    TagModule,
-    MessageModule,
-    ProgressSpinnerModule
+    CommonModule, RouterLink, FormsModule,
+    ButtonModule, TableModule, TagModule, MessageModule, ProgressSpinnerModule,
+    MatFormFieldModule, MatInputModule, MatSelectModule, MatIconModule, MatButtonModule
   ],
   template: `
     <div class="space-y-6">
@@ -28,9 +30,28 @@ import { CategoryManagementService, Category } from '../../../core/services/cate
           <h1 class="text-3xl font-bold text-slate-800">Gestion des Catégories</h1>
           <p class="text-slate-500">Organisez vos produits par types et collections.</p>
         </div>
-
         <button pButton type="button" label="Nouvelle catégorie" icon="pi pi-plus" [routerLink]="['/categories/new']"></button>
       </header>
+
+      <!-- Filters Bar -->
+      <div class="filter-bar">
+        <mat-form-field appearance="outline" class="flex-1 min-w-[200px]">
+          <mat-label>Rechercher une catégorie...</mat-label>
+          <input matInput [(ngModel)]="searchQuery" (ngModelChange)="applyFilters()" placeholder="Nom...">
+          <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="w-48">
+          <mat-label>État</mat-label>
+          <mat-select [(ngModel)]="statusFilter" (selectionChange)="applyFilters()">
+            <mat-option value="">Toutes</mat-option>
+            <mat-option value="active">Actives</mat-option>
+            <mat-option value="inactive">Inactives</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <button mat-stroked-button (click)="resetFilters()" *ngIf="searchQuery || statusFilter">
+          <mat-icon>clear</mat-icon> Réinitialiser
+        </button>
+      </div>
 
       <p-message *ngIf="error" severity="error">{{ error }}</p-message>
 
@@ -42,7 +63,7 @@ import { CategoryManagementService, Category } from '../../../core/services/cate
 
         <p-table
           *ngIf="!isLoading"
-          [value]="categories"
+          [value]="filteredCategories"
           [paginator]="true"
           [rows]="10"
           [rowsPerPageOptions]="[10, 20, 50]"
@@ -76,10 +97,7 @@ import { CategoryManagementService, Category } from '../../../core/services/cate
               <td><span class="font-mono text-xs text-slate-500">{{ row.slug }}</span></td>
               <td>{{ row.sortOrder }}</td>
               <td>
-                <p-tag
-                  [value]="row.isActive ? 'Actif' : 'Inactif'"
-                  [severity]="row.isActive ? 'success' : 'warn'"
-                ></p-tag>
+                <p-tag [value]="row.isActive ? 'Active' : 'Inactive'" [severity]="row.isActive ? 'success' : 'warn'"></p-tag>
               </td>
               <td>
                 <div class="flex gap-1">
@@ -103,13 +121,26 @@ import { CategoryManagementService, Category } from '../../../core/services/cate
         </p-table>
       </div>
     </div>
-  `
+  `,
+  styles: [`
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      background: var(--surface);
+    }
+  `]
 })
 export class CategoryListComponent implements OnInit {
   categories: Category[] = [];
+  filteredCategories: Category[] = [];
   isLoading = false;
   error?: string;
   deletingId?: string;
+
+  searchQuery = '';
+  statusFilter = '';
 
   constructor(
     private categoryService: CategoryManagementService,
@@ -126,18 +157,36 @@ export class CategoryListComponent implements OnInit {
     try {
       const data = await firstValueFrom(this.categoryService.getCategories());
       this.categories = data;
+      this.applyFilters();
     } catch {
       this.error = 'Impossible de charger la liste des catégories.';
       this.categories = [];
+      this.filteredCategories = [];
     } finally {
       this.isLoading = false;
       this.cdr.detectChanges();
     }
   }
 
+  applyFilters() {
+    let result = [...this.categories];
+    if (this.searchQuery) {
+      const q = this.searchQuery.toLowerCase();
+      result = result.filter(c => c.name.toLowerCase().includes(q) || c.slug.includes(q));
+    }
+    if (this.statusFilter === 'active') result = result.filter(c => c.isActive);
+    if (this.statusFilter === 'inactive') result = result.filter(c => !c.isActive);
+    this.filteredCategories = result;
+  }
+
+  resetFilters() {
+    this.searchQuery = '';
+    this.statusFilter = '';
+    this.applyFilters();
+  }
+
   async deleteCategory(id: string) {
     if (!confirm('Êtes-vous sûr de vouloir supprimer cette catégorie ?')) return;
-
     this.deletingId = id;
     try {
       await firstValueFrom(this.categoryService.deleteCategory(id));

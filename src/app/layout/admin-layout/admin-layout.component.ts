@@ -64,6 +64,10 @@ import { ThemeService } from '../../core/theme/theme.service';
             <mat-icon matListItemIcon>collections</mat-icon>
             <span matListItemTitle>Gérer la Galerie</span>
           </a>
+          <a mat-list-item routerLink="/coupons" routerLinkActive="active-link">
+            <mat-icon matListItemIcon>local_offer</mat-icon>
+            <span matListItemTitle>Promotions</span>
+          </a>
           
           <div class="mt-auto pt-10 px-4">
             <button mat-stroked-button color="warn" class="w-full text-white border-white/20" (click)="logout()">
@@ -97,13 +101,20 @@ import { ThemeService } from '../../core/theme/theme.service';
     styles: [`
     :host { display: block; }
     .active-link {
-      @apply bg-admin-accent/20 text-admin-accent border-l-4 border-admin-accent;
+      background-color: rgba(225, 178, 15, 0.2);
+      color: var(--color-admin-accent);
+      border-left: 4px solid var(--color-admin-accent);
     }
     .admin-nav {
-      @apply px-2;
+      padding-left: 0.5rem;
+      padding-right: 0.5rem;
       a {
-        @apply rounded-lg my-1 transition-all duration-200 text-slate-300;
-        &:hover { @apply bg-slate-800 text-white; }
+        border-radius: 0.5rem;
+        margin-top: 0.25rem;
+        margin-bottom: 0.25rem;
+        transition: all 0.2s ease;
+        color: var(--text-faint);
+        &:hover { background-color: var(--surface-stronger); color: var(--text-inverse); }
       }
     }
     .sticky-toolbar {

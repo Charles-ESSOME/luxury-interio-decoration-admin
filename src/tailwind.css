@@ -1,0 +1,12 @@
+/* ═══ Tailwind CSS v4 — Dread Locks Admin ═══ */
+@import "tailwindcss";
+
+/* Force dark mode to use [data-theme='dark'] instead of OS prefers-color-scheme */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme {
+  --color-admin-accent: #E1B20F;
+  --color-admin-accent-hover: #c9a00d;
+  --color-surface: var(--surface, #ffffff);
+  --color-app-bg: var(--app-bg, #f8fafc);
+}

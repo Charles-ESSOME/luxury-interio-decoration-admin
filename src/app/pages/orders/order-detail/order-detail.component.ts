@@ -1,13 +1,13 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormBuilder, FormGroup, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDividerModule } from '@angular/material/divider';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { firstValueFrom } from 'rxjs';
 import { OrderService, Order, OrderStatus } from '../../../core/services/order.service';
 
@@ -21,197 +21,230 @@ import { OrderService, Order, OrderStatus } from '../../../core/services/order.s
     MatButtonModule,
     MatIconModule,
     MatDividerModule,
-    MatChipsModule,
     MatFormFieldModule,
-    MatInputModule
+    MatInputModule,
+    MatProgressSpinnerModule,
   ],
   template: `
     <div class="max-w-6xl mx-auto space-y-8 pb-12">
-      <header class="flex items-center justify-between gap-4">
+      <!-- Back + Title -->
+      <header class="flex items-center justify-between gap-4 flex-wrap">
         <div class="flex items-center gap-4">
-          <button mat-icon-button routerLink="/orders">
+          <button mat-icon-button routerLink="/orders" class="!bg-white !border !border-slate-200 !shadow-sm !rounded-xl">
             <mat-icon>arrow_back</mat-icon>
           </button>
           <div>
-            <h1 class="text-3xl font-bold text-slate-800">Commande #{{ order?._id?.substring(18) }}</h1>
-            <p class="text-slate-500">Passée le {{ order?.createdAt | date:'longDate' }} à {{ order?.createdAt | date:'shortTime' }}</p>
+            <h1 class="text-2xl font-bold text-slate-800">Commande <span class="font-mono text-admin-accent">#{{ order?._id?.substring(18) }}</span></h1>
+            <p class="text-slate-400 text-sm mt-0.5">Passée le {{ order?.createdAt | date:'fullDate' }} à {{ order?.createdAt | date:'shortTime' }}</p>
           </div>
         </div>
-        
-        <div class="flex gap-3" *ngIf="order">
-          <span class="px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider"
-                [ngClass]="getStatusClass(order.status)">
-            {{ order.status }}
-          </span>
-        </div>
+        <span *ngIf="order" class="px-5 py-2 rounded-full text-sm font-bold uppercase tracking-widest shadow-sm"
+              [ngClass]="getStatusClass(order.status)">
+          {{ translateStatus(order.status) }}
+        </span>
       </header>
 
-      <div *ngIf="isLoading" class="p-12 text-center text-slate-500 bg-white rounded-2xl border border-slate-100 shadow-sm">
-        <mat-icon class="animate-spin text-4xl mb-4">sync</mat-icon>
-        <p>Chargement des détails de la commande...</p>
+      <!-- Loading -->
+       @if (isLoading) {
+        <div  class="flex items-center justify-center p-20">
+        <mat-spinner diameter="48"></mat-spinner>
       </div>
+       }
 
-      <div *ngIf="error" class="p-8 bg-red-50 text-red-600 rounded-2xl border border-red-100 text-center">
-        <mat-icon class="text-4xl mb-2">error_outline</mat-icon>
-        <p>{{ error }}</p>
-        <button mat-flat-button color="primary" class="mt-4" routerLink="/orders">Retour à la liste</button>
-      </div>
+      <!-- Error -->
+       @if(error) {
+         <div class="p-8 bg-red-50 text-red-600 rounded-2xl border border-red-100 text-center">
+           <mat-icon class="text-4xl mb-2">error_outline</mat-icon>
+           <p>{{ error }}</p>
+           <button mat-flat-button color="primary" class="mt-4" routerLink="/orders">Retour à la liste</button>
+         </div>
+       }
+       @if(order?._id){
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8" *ngIf="order && !isLoading">
-        <!-- Main Content -->
-        <div class="lg:col-span-2 space-y-8">
-          
-          <!-- Items List -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-            <div class="p-6 border-b border-slate-100 flex justify-between items-center">
-                <h2 class="text-xl font-bold text-slate-800">Articles commandés</h2>
-                <span class="text-slate-400 text-sm">{{ order.items.length }} article(s)</span>
+        <!-- LEFT — Main Content -->
+        <div class="lg:col-span-2 space-y-6">
+
+          <!-- ORDER TIMELINE -->
+          <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+            <h2 class="text-base font-bold text-slate-700 mb-6 flex items-center gap-2">
+              <mat-icon class="text-admin-accent text-sm">timeline</mat-icon>
+              Progression de la commande
+            </h2>
+            <div class="flex items-center gap-0">
+              <ng-container *ngFor="let step of getTimeline(); let i = index; let last = last">
+                <div class="flex flex-col items-center gap-2 text-center w-full">
+                  <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-all"
+                    [ngClass]="step.done ? 'bg-admin-accent border-admin-accent text-white shadow-md' : step.current ? 'border-admin-accent text-admin-accent bg-white animate-pulse' : 'border-slate-200 text-slate-300 bg-white'">
+                    <mat-icon *ngIf="step.done" class="text-sm">check</mat-icon>
+                    <mat-icon *ngIf="!step.done" class="text-sm">{{ step.icon }}</mat-icon>
+                  </div>
+                  <p class="text-xs font-medium" [class.text-slate-800]="step.done || step.current" [class.text-slate-300]="!step.done && !step.current">{{ step.label }}</p>
+                </div>
+                <div *ngIf="!last" class="h-0.5 w-full flex-1 mb-6" [class.bg-admin-accent]="step.done" [class.bg-slate-100]="!step.done"></div>
+              </ng-container>
+            </div>
+          </div>
+
+          <!-- ITEMS -->
+          <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-50 flex justify-between items-center">
+              <h2 class="font-bold text-slate-800">Articles commandés</h2>
+              <span class="text-xs bg-slate-100 text-slate-600 px-3 py-1 rounded-full font-medium">{{ order.items.length }} article(s)</span>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left">
-                <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-semibold">
+                <thead class="bg-slate-50 text-slate-400 text-xs uppercase tracking-wider">
                   <tr>
-                    <th class="px-6 py-4">Produit</th>
-                    <th class="px-6 py-4">Variante</th>
-                    <th class="px-6 py-4 text-center">Quantité</th>
-                    <th class="px-6 py-4 text-right">Prix Unit.</th>
-                    <th class="px-6 py-4 text-right">Total</th>
+                    <th class="px-6 py-3">Produit</th>
+                    <th class="px-6 py-3">Variante</th>
+                    <th class="px-6 py-3 text-center">Qté</th>
+                    <th class="px-6 py-3 text-right">Prix unitaire</th>
+                    <th class="px-6 py-3 text-right">Total</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
-                  <tr *ngFor="let item of order.items">
+                <tbody class="divide-y divide-slate-50">
+                  <tr *ngFor="let item of order.items" class="hover:bg-slate-50/50 transition-colors">
                     <td class="px-6 py-4">
-                      <span class="font-medium text-slate-800">{{ item.productName }}</span>
+                      <span class="font-semibold text-slate-800">{{ item.productName }}</span>
                     </td>
-                    <td class="px-6 py-4 text-slate-500">{{ item.variantLabel || '-' }}</td>
-                    <td class="px-6 py-4 text-center">{{ item.qty }}</td>
-                    <td class="px-6 py-4 text-right font-mono">{{ item.unitPrice | currency:'EUR' }}</td>
-                    <td class="px-6 py-4 text-right font-bold font-mono">{{ (item.unitPrice * item.qty) | currency:'EUR' }}</td>
+                    <td class="px-6 py-4 text-slate-400 text-sm">{{ item.variantLabel || '—' }}</td>
+                    <td class="px-6 py-4 text-center">
+                      <span class="bg-slate-100 text-slate-700 font-bold px-3 py-1 rounded-lg text-sm">{{ item.qty }}</span>
+                    </td>
+                    <td class="px-6 py-4 text-right text-slate-500 text-sm">{{ item.unitPrice?.toLocaleString('fr-FR') }} FCFA</td>
+                    <td class="px-6 py-4 text-right font-bold text-slate-800">{{ (item.unitPrice * item.qty)?.toLocaleString('fr-FR') }} FCFA</td>
                   </tr>
                 </tbody>
               </table>
             </div>
 
-            <div class="p-6 bg-slate-50 flex flex-col items-end space-y-2">
-                <div class="flex justify-between w-full max-w-[200px]">
-                    <span class="text-slate-500">Sous-total</span>
-                    <span class="font-mono">{{ order.totalAmount - (order.shippingFee || 0) + (order.discount || 0) | currency:'EUR' }}</span>
+            <!-- Totals -->
+            <div class="p-6 bg-slate-50/70 border-t border-slate-100 flex justify-end">
+              <div class="space-y-2 min-w-[240px]">
+                <div class="flex justify-between text-sm text-slate-500">
+                  <span>Sous-total</span>
+                  <span>{{ (order.totalAmount - (order.shippingFee || 0) + (order.discount || 0))?.toLocaleString('fr-FR') }} FCFA</span>
                 </div>
-                <div class="flex justify-between w-full max-w-[200px]" *ngIf="order.shippingFee">
-                    <span class="text-slate-500">Livraison</span>
-                    <span class="font-mono text-green-600">+ {{ order.shippingFee | currency:'EUR' }}</span>
+                <div class="flex justify-between text-sm text-slate-500" *ngIf="order.shippingFee">
+                  <span>Livraison</span>
+                  <span class="text-green-600">+ {{ order.shippingFee?.toLocaleString('fr-FR') }} FCFA</span>
                 </div>
-                <div class="flex justify-between w-full max-w-[200px]" *ngIf="order.discount">
-                    <span class="text-slate-500">Réduction</span>
-                    <span class="font-mono text-red-600">- {{ order.discount | currency:'EUR' }}</span>
+                <div class="flex justify-between text-sm text-red-500" *ngIf="order.discount">
+                  <span>Réduction</span>
+                  <span>– {{ order.discount?.toLocaleString('fr-FR') }} FCFA</span>
                 </div>
-                <div class="flex justify-between w-full max-w-[200px] pt-2 border-t border-slate-200">
-                    <span class="font-bold text-slate-800">Total</span>
-                    <span class="font-bold text-slate-800 text-xl font-mono">{{ order.totalAmount | currency:'EUR' }}</span>
+                <div class="flex justify-between pt-3 border-t border-slate-200">
+                  <span class="font-bold text-slate-800">Total</span>
+                  <span class="font-bold text-lg text-slate-900">{{ order.totalAmount?.toLocaleString('fr-FR') }} FCFA</span>
                 </div>
+              </div>
             </div>
           </div>
 
-          <!-- Tracking & Management -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-8 space-y-6">
-            <h2 class="text-xl font-bold text-slate-800">Expédition & Suivi</h2>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div class="space-y-4">
-                    <div class="flex items-center gap-3 text-slate-700">
-                        <mat-icon class="text-slate-400">local_shipping</mat-icon>
-                        <span class="font-medium">Numéro de suivi</span>
-                    </div>
-                    <div class="flex gap-2">
-                        <mat-form-field appearance="outline" class="w-full">
-                            <input matInput [formControl]="trackingControl" placeholder="Ex: FR123456789">
-                        </mat-form-field>
-                        <button mat-flat-button color="primary" class="h-[56px]" (click)="updateTracking()" [disabled]="isUpdating">
-                            <mat-icon *ngIf="!isUpdating">save</mat-icon>
-                            <mat-icon *ngIf="isUpdating" class="animate-spin">sync</mat-icon>
-                        </button>
-                    </div>
-                    <p class="text-xs text-slate-400 italic" *ngIf="order.trackingNumber">Dernier enregistré : {{ order.trackingNumber }}</p>
+          <!-- SHIPPING & TRACKING -->
+          <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-5">
+            <h2 class="font-bold text-slate-800 flex items-center gap-2">
+              <mat-icon class="text-slate-400 text-sm">local_shipping</mat-icon> Expédition &amp; Suivi
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div class="space-y-3">
+                <p class="text-xs uppercase tracking-widest text-slate-400">Numéro de suivi</p>
+                <div class="flex gap-2">
+                  <mat-form-field appearance="outline" class="w-full" subscriptSizing="dynamic">
+                    <input matInput [formControl]="trackingControl" placeholder="Ex: FR123456789">
+                  </mat-form-field>
+                  <button mat-flat-button color="primary" class="h-[56px] px-4" (click)="updateTracking()" [disabled]="isUpdating">
+                    <mat-icon>save</mat-icon>
+                  </button>
                 </div>
+                <p *ngIf="order.trackingNumber" class="text-xs text-slate-400 italic">Actuel : {{ order.trackingNumber }}</p>
+              </div>
 
-                <div class="space-y-4">
-                    <div class="flex items-center gap-3 text-slate-700">
-                        <mat-icon class="text-slate-400">settings</mat-icon>
-                        <span class="font-medium">Actions sur la commande</span>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button mat-stroked-button color="primary" (click)="changeStatus('confirmed')" [disabled]="order.status !== 'pending' || isUpdating">Confirmer</button>
-                        <button mat-stroked-button color="accent" (click)="changeStatus('shipped')" [disabled]="order.status !== 'confirmed' || isUpdating">Expédier</button>
-                        <button mat-flat-button color="primary" class="col-span-2" (click)="changeStatus('delivered')" [disabled]="order.status !== 'shipped' || isUpdating">Marquer comme livrée</button>
-                        <button mat-button color="warn" class="col-span-2" (click)="changeStatus('cancelled')" [disabled]="order.status === 'delivered' || isUpdating">Annuler la commande</button>
-                    </div>
+              <div class="space-y-3">
+                <p class="text-xs uppercase tracking-widest text-slate-400">Actions</p>
+                <div class="grid grid-cols-2 gap-2">
+                  <button mat-stroked-button color="primary" (click)="changeStatus('confirmed')" [disabled]="order.status !== 'pending' || isUpdating">
+                    <mat-icon>check_circle</mat-icon> Confirmer
+                  </button>
+                  <button mat-stroked-button (click)="changeStatus('shipped')" [disabled]="order.status !== 'confirmed' || isUpdating">
+                    <mat-icon>local_shipping</mat-icon> Expédier
+                  </button>
+                  <button mat-flat-button color="primary" class="col-span-2" (click)="changeStatus('delivered')" [disabled]="order.status !== 'shipped' || isUpdating">
+                    <mat-icon>inventory</mat-icon> Marquer Livré
+                  </button>
+                  <button mat-button color="warn" class="col-span-2" (click)="changeStatus('cancelled')" [disabled]="order.status === 'delivered' || isUpdating">
+                    <mat-icon>cancel</mat-icon> Annuler
+                  </button>
                 </div>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Sidebar / Sidebar Info -->
-        <div class="space-y-8">
-          
-          <!-- Customer Info -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-8 space-y-6">
-            <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
-                <mat-icon class="text-slate-400">person</mat-icon> Client
-            </h2>
-            <div class="space-y-4">
-                <div>
-                    <p class="text-xs uppercase tracking-widest text-slate-400 mb-1">Nom Complet</p>
-                    <p class="font-semibold text-slate-800 text-lg">{{ order.shippingAddress.firstName }} {{ order.shippingAddress.lastName }}</p>
-                </div>
-                <div *ngIf="order.userId">
-                    <p class="text-xs uppercase tracking-widest text-slate-400 mb-1">Email Client</p>
-                    <p class="text-slate-600">{{ order.userId.email }}</p>
-                </div>
-                <div>
-                    <p class="text-xs uppercase tracking-widest text-slate-400 mb-1">Téléphone</p>
-                    <p class="text-slate-600">{{ order.shippingAddress.phone }}</p>
-                </div>
+        <!-- RIGHT — Sidebar -->
+        <div class="space-y-5">
+
+          <!-- Client -->
+          <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-4">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-full bg-gradient-to-br from-admin-accent/20 to-admin-accent/40 flex items-center justify-center text-admin-accent font-bold text-lg shadow-inner">
+                {{ (order.shippingAddress?.firstName || order.userId?.email || '?')[0].toUpperCase() }}
+              </div>
+              <div>
+                <h3 class="font-bold text-slate-800">{{ order.shippingAddress?.firstName }} {{ order.shippingAddress?.lastName }}</h3>
+                <p class="text-xs text-slate-400">{{ order.userId?.email || 'Commande invitée' }}</p>
+              </div>
+            </div>
+            <mat-divider></mat-divider>
+            <div class="space-y-3 text-sm">
+              <div>
+                <p class="text-xs uppercase tracking-widest text-slate-400 mb-1">Téléphone</p>
+                <a [href]="'tel:' + order.shippingAddress?.phone" class="text-slate-700 font-medium hover:text-admin-accent transition-colors">
+                  {{ order.shippingAddress?.phone }}
+                </a>
+              </div>
             </div>
           </div>
 
           <!-- Shipping Address -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-8 space-y-6">
-            <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
-                <mat-icon class="text-slate-400">place</mat-icon> Livraison
-            </h2>
-            <div class="p-4 bg-slate-50 rounded-xl space-y-2 text-slate-600">
-                <p class="font-bold text-slate-800">{{ order.shippingAddress.street }}</p>
-                <p>{{ order.shippingAddress.zip }} {{ order.shippingAddress.city }}</p>
-                <p>{{ order.shippingAddress.country }}</p>
+          <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-3">
+            <h3 class="font-bold text-slate-700 flex items-center gap-2">
+              <mat-icon class="text-slate-400 text-base">place</mat-icon> Adresse de livraison
+            </h3>
+            <div class="text-sm text-slate-600 bg-slate-50 rounded-xl p-4 space-y-1">
+              <p class="font-semibold text-slate-800">{{ order.shippingAddress?.street }}</p>
+              <p>{{ order.shippingAddress?.zip }} {{ order.shippingAddress?.city }}</p>
+              <p>{{ order.shippingAddress?.country }}</p>
             </div>
           </div>
 
-          <!-- Payment Info -->
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-8 space-y-4">
-            <div class="flex justify-between items-center text-slate-800">
-                <span class="font-bold text-lg">Paiement</span>
-                <mat-chip-listbox>
-                    <mat-chip [color]="order.isPaid ? 'primary' : 'warn'" selected>
-                        {{ order.isPaid ? 'Payé' : 'En attente' }}
-                    </mat-chip>
-                </mat-chip-listbox>
+          <!-- Payment -->
+          <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-4">
+            <h3 class="font-bold text-slate-700 flex items-center gap-2">
+              <mat-icon class="text-slate-400 text-base">credit_card</mat-icon> Paiement
+            </h3>
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-slate-500 uppercase">{{ translatePaymentMethod(order.paymentMethod) }}</span>
+              <span class="px-3 py-1 rounded-full text-xs font-bold"
+                [class.bg-green-100]="order.isPaid" [class.text-green-700]="order.isPaid"
+                [class.bg-amber-100]="!order.isPaid" [class.text-amber-700]="!order.isPaid">
+                {{ order.isPaid ? '✓ Payé' : '⏳ En attente' }}
+              </span>
             </div>
-            <div class="flex items-center gap-2 text-slate-500">
-                <mat-icon class="text-sm h-4 w-4">credit_card</mat-icon>
-                <span class="text-sm uppercase">{{ order.paymentMethod }}</span>
+            <div *ngIf="order.notes" class="text-sm p-3 bg-amber-50 text-amber-800 rounded-xl border border-amber-100 italic">
+              <strong>Note :</strong> {{ order.notes }}
             </div>
-            <p *ngIf="order.notes" class="text-sm p-3 bg-amber-50 text-amber-800 rounded-lg border border-amber-100 italic">
-                <strong>Note :</strong> {{ order.notes }}
-            </p>
           </div>
-
         </div>
+
       </div>
+    }
     </div>
   `,
   styles: [`
     :host { display: block; }
-    table th { font-weight: 600; }
+    mat-spinner { margin: auto; }
   `]
 })
 export class OrderDetailComponent implements OnInit {
@@ -224,7 +257,8 @@ export class OrderDetailComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private orderService: OrderService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private cdr: ChangeDetectorRef
   ) {
     this.trackingControl = this.fb.control('');
   }
@@ -237,21 +271,40 @@ export class OrderDetailComponent implements OnInit {
   async loadOrder(id: string) {
     this.isLoading = true;
     this.error = undefined;
+    this.cdr.detectChanges();
     try {
       this.order = await firstValueFrom(this.orderService.getOrderById(id));
-      if (this.order.trackingNumber) {
-          this.trackingControl.setValue(this.order.trackingNumber);
+      console.log("order details: ", this.order);
+
+      if (this.order?.trackingNumber) {
+        this.trackingControl.setValue(this.order.trackingNumber);
       }
     } catch {
       this.error = 'Impossible de récupérer les détails de la commande.';
     } finally {
       this.isLoading = false;
+      this.cdr.detectChanges();
     }
+    console.log(this.isLoading);
+    
   }
 
-  getStatusClass(status: string) {
+  getTimeline(): { label: string; icon: string; done: boolean; current: boolean }[] {
+    const statuses = ['pending', 'confirmed', 'shipped', 'delivered'];
+    const labels = ['En attente', 'Confirmée', 'Expédiée', 'Livrée'];
+    const icons = ['hourglass_empty', 'check_circle', 'local_shipping', 'inventory'];
+    const idx = statuses.indexOf(this.order?.status);
+    return statuses.map((s, i) => ({
+      label: labels[i],
+      icon: icons[i],
+      done: i < idx || (this.order?.status === 'delivered' && i <= idx),
+      current: i === idx && this.order?.status !== 'delivered'
+    }));
+  }
+
+  getStatusClass(status: string): string {
     switch (status) {
-      case 'pending': return 'bg-slate-100 text-slate-600';
+      case 'pending': return 'bg-amber-100 text-amber-700';
       case 'confirmed': return 'bg-blue-100 text-blue-700';
       case 'shipped': return 'bg-orange-100 text-orange-700';
       case 'delivered': return 'bg-green-100 text-green-700';
@@ -261,11 +314,20 @@ export class OrderDetailComponent implements OnInit {
     }
   }
 
+  translateStatus(status: string): string {
+    const map: Record<string, string> = { pending: 'En attente', confirmed: 'Confirmée', shipped: 'Expédiée', delivered: 'Livrée', cancelled: 'Annulée', refunded: 'Remboursée' };
+    return map[status] || status;
+  }
+
+  translatePaymentMethod(method: string): string {
+    const map: Record<string, string> = { om_momo: 'Mobile Money', card: 'Carte Bancaire', paypal: 'PayPal', stripe: 'Stripe', on_delivery: 'À la livraison' };
+    return map[method] || method;
+  }
+
   async updateTracking() {
     if (!this.order?._id) return;
     const tracking = this.trackingControl.value;
     if (!tracking) return;
-
     this.isUpdating = true;
     try {
       await firstValueFrom(this.orderService.addTracking(this.order._id, tracking));
@@ -274,21 +336,22 @@ export class OrderDetailComponent implements OnInit {
       alert('Erreur lors de la mise à jour du suivi.');
     } finally {
       this.isUpdating = false;
+      this.cdr.detectChanges();
     }
   }
 
   async changeStatus(status: string) {
     if (!this.order?._id) return;
-    if (!confirm(`Changer le statut en ${status} ?`)) return;
-
+    if (!confirm(`Confirmer le changement de statut en "${this.translateStatus(status)}" ?`)) return;
     this.isUpdating = true;
     try {
-      await firstValueFrom(this.orderService.updateStatus(this.order._id, status as any));
+      await firstValueFrom(this.orderService.updateStatus(this.order._id, status as OrderStatus));
       await this.loadOrder(this.order._id);
     } catch {
       alert('Erreur lors du changement de statut.');
     } finally {
       this.isUpdating = false;
+      this.cdr.detectChanges();
     }
   }
 }

@@ -1,36 +1,59 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { FormsModule } from '@angular/forms';
+import { firstValueFrom, Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
 import { BlogManagementService, BlogPost } from '../../../core/services/blog-management.service';
 
 @Component({
   selector: 'app-blog-list',
   standalone: true,
   imports: [
-    CommonModule,
-    RouterLink,
-    ButtonModule,
-    TableModule,
-    TagModule,
-    MessageModule,
-    ProgressSpinnerModule
+    CommonModule, RouterLink, FormsModule,
+    ButtonModule, TableModule, TagModule, MessageModule, ProgressSpinnerModule,
+    MatFormFieldModule, MatInputModule, MatSelectModule, MatIconModule, MatButtonModule
   ],
   template: `
     <div class="space-y-6">
-      <header class="blog-header">
+      <header class="flex justify-between items-center gap-4 flex-wrap">
         <div>
           <h1 class="text-3xl font-bold text-slate-800">Gestion du Blog</h1>
           <p class="text-slate-500">Gérez vos articles, vlogs et conseils d'entretien.</p>
         </div>
-
         <button pButton type="button" label="Nouvel article" icon="pi pi-plus" [routerLink]="['/blog/new']"></button>
       </header>
+
+      <!-- Filters Bar -->
+      <div class="filter-bar">
+        <mat-form-field appearance="outline" class="flex-1 min-w-[200px]">
+          <mat-label>Rechercher un article...</mat-label>
+          <input matInput [(ngModel)]="searchQuery" (ngModelChange)="applyFilters()" placeholder="Titre, auteur...">
+          <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="w-48">
+          <mat-label>État</mat-label>
+          <mat-select [(ngModel)]="statusFilter" (selectionChange)="applyFilters()">
+            <mat-option value="">Tous</mat-option>
+            <mat-option value="active">Actifs</mat-option>
+            <mat-option value="inactive">Inactifs</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <button mat-stroked-button (click)="resetFilters()" *ngIf="searchQuery || statusFilter">
+          <mat-icon>clear</mat-icon> Réinitialiser
+        </button>
+      </div>
 
       <p-message *ngIf="error" severity="error">{{ error }}</p-message>
 
@@ -42,7 +65,7 @@ import { BlogManagementService, BlogPost } from '../../../core/services/blog-man
 
         <p-table
           *ngIf="!isLoading"
-          [value]="posts"
+          [value]="filteredPosts"
           [paginator]="true"
           [rows]="10"
           [rowsPerPageOptions]="[10, 20, 50]"
@@ -65,13 +88,11 @@ import { BlogManagementService, BlogPost } from '../../../core/services/blog-man
           <ng-template pTemplate="body" let-row>
             <tr>
               <td>
-                <div class="post-title">{{ row.title }}</div>
+                <div class="font-semibold text-slate-800">{{ row.title }}</div>
                 <div class="text-xs text-slate-400 font-mono">{{ row.slug }}</div>
               </td>
               <td>{{ row.author }}</td>
-              <td>
-                <span class="font-medium">{{ row.views || 0 }}</span>
-              </td>
+              <td><span class="font-medium">{{ row.views || 0 }}</span></td>
               <td>
                 <p-tag
                   [value]="row.isActive ? 'Actif' : 'Inactif'"
@@ -79,8 +100,8 @@ import { BlogManagementService, BlogPost } from '../../../core/services/blog-man
                 ></p-tag>
               </td>
               <td>
-                <div class="actions">
-                  <button pButton type="button" icon="pi pi-pencil" [text]="true" [rounded]="true" [routerLink]="['/blog/edit', row._id]"></button>
+                <div class="flex gap-1">
+                  <button pButton type="button" icon="pi pi-pencil" [text]="true" [rounded]="true" [routerLink]="['/blog/edit', row?.slug]"></button>
                   <button pButton type="button" icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" [disabled]="deletingId === row._id" (click)="deletePost(row._id)"></button>
                 </div>
               </td>
@@ -102,12 +123,15 @@ import { BlogManagementService, BlogPost } from '../../../core/services/blog-man
     </div>
   `,
   styles: [`
-    .blog-header {
+    .filter-bar {
       display: flex;
-      justify-content: space-between;
       align-items: center;
       gap: 1rem;
       flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      padding: 1rem 1.25rem;
     }
     .table-shell {
       border: 1px solid var(--border-default);
@@ -121,14 +145,6 @@ import { BlogManagementService, BlogPost } from '../../../core/services/blog-man
       justify-items: center;
       gap: 0.75rem;
       color: var(--text-muted);
-    }
-    .post-title {
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-    .actions {
-      display: flex;
-      gap: 0.25rem;
     }
     .empty-state {
       padding: 3rem 1rem;
@@ -144,14 +160,18 @@ import { BlogManagementService, BlogPost } from '../../../core/services/blog-man
 })
 export class BlogListComponent implements OnInit {
   posts: BlogPost[] = [];
+  filteredPosts: BlogPost[] = [];
   isLoading = false;
   error?: string;
   deletingId?: string;
 
+  searchQuery = '';
+  statusFilter = '';
+
   constructor(
     private blogService: BlogManagementService,
     private cdr: ChangeDetectorRef
-  ) { }
+  ) {}
 
   async ngOnInit() {
     await this.loadPosts();
@@ -163,19 +183,36 @@ export class BlogListComponent implements OnInit {
     try {
       const data = await firstValueFrom(this.blogService.getAllPosts());
       this.posts = data;
+      this.applyFilters();
     } catch (err) {
-      console.error(err);
       this.error = 'Impossible de charger la liste des articles.';
       this.posts = [];
+      this.filteredPosts = [];
     } finally {
       this.isLoading = false;
       this.cdr.detectChanges();
     }
   }
 
+  applyFilters() {
+    let result = [...this.posts];
+    if (this.searchQuery) {
+      const q = this.searchQuery.toLowerCase();
+      result = result.filter(p => p.title.toLowerCase().includes(q) || p.author?.toLowerCase().includes(q));
+    }
+    if (this.statusFilter === 'active') result = result.filter(p => p.isActive);
+    if (this.statusFilter === 'inactive') result = result.filter(p => !p.isActive);
+    this.filteredPosts = result;
+  }
+
+  resetFilters() {
+    this.searchQuery = '';
+    this.statusFilter = '';
+    this.applyFilters();
+  }
+
   async deletePost(id: string) {
     if (!confirm('Êtes-vous sûr de vouloir supprimer cet article ?')) return;
-
     this.deletingId = id;
     try {
       await firstValueFrom(this.blogService.deletePost(id));
