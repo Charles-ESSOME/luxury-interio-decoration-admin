@@ -4,10 +4,10 @@
 FROM node:20-alpine AS build
 WORKDIR /app
 ARG NG_BUILD_CONFIGURATION=production
-COPY package*.json ./
-RUN npm ci --prefer-offline
 COPY . .
-RUN npx ng build --configuration ${NG_BUILD_CONFIGURATION}
+# Offline-friendly: reuse host-installed deps instead of downloading from npm registry.
+RUN test -d node_modules || (echo "Missing node_modules in build context. Run 'cd admin && npm ci' on the host first." >&2 && exit 1)
+RUN ./node_modules/.bin/ng build --configuration ${NG_BUILD_CONFIGURATION}
 
 # ────────────────────────────────────────────
 # Stage 2: Serve with Nginx

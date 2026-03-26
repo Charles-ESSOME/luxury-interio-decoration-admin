@@ -42,6 +42,10 @@ import { BookingService, Booking, BookingStatus } from '../../../core/services/b
           <span class="stat-value text-green-600">{{ getCountByStatus('completed') }}</span>
           <span class="stat-label">Terminées</span>
         </div>
+        <div class="stat-card bg-orange-50 border-orange-200">
+          <span class="stat-value text-orange-600">{{ getCountByStatus('cancel_requested') }}</span>
+          <span class="stat-label">Demandes Annul.</span>
+        </div>
         <div class="stat-card bg-red-50 border-red-200">
           <span class="stat-value text-red-600">{{ getCountByStatus('cancelled') }}</span>
           <span class="stat-label">Annulées</span>
@@ -61,6 +65,7 @@ import { BookingService, Booking, BookingStatus } from '../../../core/services/b
             <mat-option value="">Tous les statuts</mat-option>
             <mat-option value="pending">En attente</mat-option>
             <mat-option value="confirmed">Confirmées</mat-option>
+            <mat-option value="cancel_requested">Demandes Annul.</mat-option>
             <mat-option value="completed">Terminées</mat-option>
             <mat-option value="cancelled">Annulées</mat-option>
           </mat-select>
@@ -98,13 +103,35 @@ import { BookingService, Booking, BookingStatus } from '../../../core/services/b
             </td>
           </ng-container>
 
+          <ng-container matColumnDef="payment">
+            <th mat-header-cell *matHeaderCellDef>Paiement</th>
+            <td mat-cell *matCellDef="let row">
+              <div *ngIf="row.paymentStatus" class="space-y-1">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider"
+                      [ngClass]="getPaymentStatusClass(row.paymentStatus)">
+                  {{translatePaymentStatus(row.paymentStatus)}}
+                </span>
+                <div *ngIf="row.amountPaid" class="text-sm font-bold text-slate-800">{{row.amountPaid?.toLocaleString('fr-FR')}} FCFA</div>
+                <div *ngIf="row.paymentType" class="text-[10px] text-slate-400 font-medium uppercase">{{row.paymentType === 'deposit' ? 'Avance 25%' : 'Total'}}</div>
+                <div *ngIf="row.paymentTransactionId" class="text-[10px] text-slate-400 font-mono">Tx: {{row.paymentTransactionId}}</div>
+              </div>
+              <span *ngIf="!row.paymentStatus" class="text-xs text-slate-300 italic">—</span>
+            </td>
+          </ng-container>
+
           <ng-container matColumnDef="status">
             <th mat-header-cell *matHeaderCellDef>Statut</th>
             <td mat-cell *matCellDef="let row">
-              <span class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider"
-                    [ngClass]="getStatusClass(row.status)">
-                {{translateStatus(row.status)}}
-              </span>
+              <div class="flex flex-col gap-1">
+                <span class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider inline-block w-fit"
+                      [ngClass]="getStatusClass(row.status)">
+                  {{translateStatus(row.status)}}
+                </span>
+                <div *ngIf="row.status === 'cancel_requested' && row.cancelReason" 
+                     class="text-[10px] bg-orange-50 text-orange-800 p-1.5 rounded border border-orange-100 italic max-w-[150px]">
+                  "{{row.cancelReason}}"
+                </div>
+              </div>
             </td>
           </ng-container>
 
@@ -114,17 +141,30 @@ import { BookingService, Booking, BookingStatus } from '../../../core/services/b
                <button mat-icon-button [matMenuTriggerFor]="menu" [disabled]="updatingId === row._id">
                  <mat-icon>more_vert</mat-icon>
                </button>
-               <mat-menu #menu="matMenu">
-                 <button mat-menu-item (click)="updateStatus(row._id, 'confirmed')" *ngIf="row.status === 'pending'">
-                   <mat-icon>check_circle</mat-icon> <span>Confirmer</span>
-                 </button>
-                 <button mat-menu-item (click)="updateStatus(row._id, 'completed')" *ngIf="row.status === 'confirmed'">
-                   <mat-icon>task_alt</mat-icon> <span>Terminer</span>
-                 </button>
-                 <button mat-menu-item (click)="updateStatus(row._id, 'cancelled')" *ngIf="row.status !== 'completed'">
-                   <mat-icon>cancel</mat-icon> <span>Annuler</span>
-                 </button>
-               </mat-menu>
+                <mat-menu #menu="matMenu">
+                  <!-- Actions Spéciales pour Demandes d'Annulation -->
+                  <ng-container *ngIf="row.status === 'cancel_requested'">
+                    <button mat-menu-item (click)="updateStatus(row._id, 'cancelled')" class="text-red-600">
+                      <mat-icon class="text-red-600">check_circle</mat-icon> <span>Valider l'annulation</span>
+                    </button>
+                    <button mat-menu-item (click)="updateStatus(row._id, 'confirmed')">
+                      <mat-icon>undo</mat-icon> <span>Refuser (Garder RDV)</span>
+                    </button>
+                  </ng-container>
+
+                  <!-- Actions Classiques -->
+                  <ng-container *ngIf="row.status !== 'cancel_requested'">
+                    <button mat-menu-item (click)="updateStatus(row._id, 'confirmed')" *ngIf="row.status === 'pending'">
+                      <mat-icon>check_circle</mat-icon> <span>Confirmer</span>
+                    </button>
+                    <button mat-menu-item (click)="updateStatus(row._id, 'completed')" *ngIf="row.status === 'confirmed'">
+                      <mat-icon>task_alt</mat-icon> <span>Terminer</span>
+                    </button>
+                    <button mat-menu-item (click)="updateStatus(row._id, 'cancelled')" *ngIf="row.status !== 'completed' && row.status !== 'cancelled'">
+                      <mat-icon>cancel</mat-icon> <span>Annuler</span>
+                    </button>
+                  </ng-container>
+                </mat-menu>
             </td>
           </ng-container>
 
@@ -174,7 +214,7 @@ import { BookingService, Booking, BookingStatus } from '../../../core/services/b
 export class BookingListComponent implements OnInit {
   bookings: Booking[] = [];
   filteredBookings: Booking[] = [];
-  displayedColumns = ['date', 'client', 'service', 'status', 'actions'];
+  displayedColumns = ['date', 'client', 'service', 'payment', 'status', 'actions'];
   isLoading = false;
   error?: string;
   updatingId?: string;
@@ -243,7 +283,8 @@ export class BookingListComponent implements OnInit {
       'bg-amber-100 text-amber-700': status === 'pending',
       'bg-blue-100 text-blue-700': status === 'confirmed',
       'bg-green-100 text-green-700': status === 'completed',
-      'bg-red-100 text-red-700': status === 'cancelled'
+      'bg-red-100 text-red-700': status === 'cancelled',
+      'bg-orange-100 text-orange-700 border border-orange-200': status === 'cancel_requested'
     };
   }
 
@@ -252,7 +293,25 @@ export class BookingListComponent implements OnInit {
       pending: 'En attente',
       confirmed: 'Confirmée',
       completed: 'Terminée',
-      cancelled: 'Annulée'
+      cancelled: 'Annulée',
+      cancel_requested: 'Demande d\'Annul.'
+    };
+    return map[status] || status;
+  }
+
+  getPaymentStatusClass(status: string): Record<string, boolean> {
+    return {
+      'bg-green-100 text-green-700': status === 'paid',
+      'bg-amber-100 text-amber-700': status === 'pending',
+      'bg-red-100 text-red-700': status === 'failed'
+    };
+  }
+
+  translatePaymentStatus(status: string): string {
+    const map: Record<string, string> = {
+      pending: '⏳ En attente',
+      paid: '✅ Payé',
+      failed: '❌ Échoué'
     };
     return map[status] || status;
   }
