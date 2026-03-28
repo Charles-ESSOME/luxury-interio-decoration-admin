@@ -31,7 +31,7 @@ import { AuthService } from '../../../core/auth/auth.service';
               <i class="pi pi-shield"></i>
             </div>
             <div>
-              <h1>Admin CM2</h1>
+              <h1>Admin Luxury</h1>
               <p>Connexion sécurisée</p>
             </div>
           </div>

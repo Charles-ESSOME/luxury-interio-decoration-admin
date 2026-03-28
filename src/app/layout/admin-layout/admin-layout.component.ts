@@ -27,8 +27,8 @@ import { ThemeService } from '../../core/theme/theme.service';
     <mat-sidenav-container class="h-screen">
       <mat-sidenav #sidenav mode="side" opened class="w-64 bg-slate-900 text-white border-none" [autoFocus]="false">
         <div class="p-6 text-2xl font-bold tracking-wider text-admin-accent flex items-center gap-2">
-          <mat-icon>content_cut</mat-icon>
-          <span>CM2 ADMIN</span>
+          <mat-icon>home</mat-icon>
+          <span>LUXURY ADMIN</span>
         </div>
         
         <mat-nav-list class="admin-nav">

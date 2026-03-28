@@ -14,7 +14,7 @@ import { StatsService, DashboardStats } from '../../core/services/stats.service'
       <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 class="text-3xl font-bold text-slate-800">{{ greeting }} 👋</h1>
-          <p class="text-slate-500">Voici un résumé de l'activité de votre boutique Dread Locks by CM2.</p>
+          <p class="text-slate-500">Voici un résumé de l'activité de votre boutique Luxury Interior Decoration.</p>
         </div>
         <div class="flex gap-3">
           <a routerLink="/products/new" class="inline-flex items-center gap-2 px-4 py-2 bg-admin-accent text-white rounded-xl text-sm font-semibold hover:opacity-90 transition-all shadow-sm">
