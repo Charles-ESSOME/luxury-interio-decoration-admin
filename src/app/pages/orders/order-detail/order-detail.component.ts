@@ -124,7 +124,7 @@ import { OrderService, Order, OrderStatus } from '../../../core/services/order.s
               <div class="space-y-2 min-w-[240px]">
                 <div class="flex justify-between text-sm text-slate-500">
                   <span>Sous-total</span>
-                  <span>{{ (order.totalAmount - (order.shippingFee || 0) + (order.discount || 0))?.toLocaleString('fr-FR') }} FCFA</span>
+                  <span>{{ (order.subtotal ?? (order.totalAmount - (order.shippingFee || 0) + (order.discount || 0) + (order.creditUsed || 0)))?.toLocaleString('fr-FR') }} FCFA</span>
                 </div>
                 <div class="flex justify-between text-sm text-slate-500" *ngIf="order.shippingFee">
                   <span>Livraison</span>
@@ -134,11 +134,21 @@ import { OrderService, Order, OrderStatus } from '../../../core/services/order.s
                   <span>Réduction</span>
                   <span>– {{ order.discount?.toLocaleString('fr-FR') }} FCFA</span>
                 </div>
+                <div class="flex justify-between text-sm text-amber-600" *ngIf="order.creditUsed">
+                  <span>Avoir parrainage utilisé</span>
+                  <span>– {{ order.creditUsed?.toLocaleString('fr-FR') }} FCFA</span>
+                </div>
                 <div class="flex justify-between pt-3 border-t border-slate-200">
                   <span class="font-bold text-slate-800">Total</span>
                   <span class="font-bold text-lg text-slate-900">{{ order.totalAmount?.toLocaleString('fr-FR') }} FCFA</span>
                 </div>
               </div>
+            </div>
+            <div *ngIf="order.referralCode" class="px-6 py-4 border-t border-slate-100 flex items-center gap-3 text-sm text-slate-600 flex-wrap">
+              <mat-icon class="text-admin-accent">group_add</mat-icon>
+              Commande parrainée avec le code
+              <span class="font-mono font-bold text-admin-accent bg-admin-accent/10 px-2 py-0.5 rounded">{{ order.referralCode }}</span>
+              <a *ngIf="order.referrerId" [routerLink]="['/referrals/referrers', order.referrerId]" class="text-admin-accent hover:underline">Voir le parrain</a>
             </div>
           </div>
 

@@ -68,6 +68,10 @@ import { ThemeService } from '../../core/theme/theme.service';
             <mat-icon matListItemIcon>local_offer</mat-icon>
             <span matListItemTitle>Promotions</span>
           </a>
+          <a mat-list-item routerLink="/referrals" routerLinkActive="active-link">
+            <mat-icon matListItemIcon>group_add</mat-icon>
+            <span matListItemTitle>Parrainages</span>
+          </a>
           
           <div class="mt-auto pt-10 px-4">
             <button mat-stroked-button color="warn" class="w-full text-white border-white/20" (click)="logout()">
