@@ -47,6 +47,14 @@ export const routes: Routes = [
                 loadComponent: () => import('./pages/users/user-list.component').then(m => m.UserListComponent)
             },
             {
+                path: 'referrals',
+                loadComponent: () => import('./pages/referrals/referral-list.component').then(m => m.ReferralListComponent)
+            },
+            {
+                path: 'referrals/referrers/:id',
+                loadComponent: () => import('./pages/referrals/referrer-detail.component').then(m => m.ReferrerDetailComponent)
+            },
+            {
                 path: 'coupons',
                 loadComponent: () => import('./pages/coupons/coupon-list.component').then(m => m.CouponListComponent)
             },

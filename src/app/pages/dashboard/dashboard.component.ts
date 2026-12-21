@@ -4,6 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { StatsService, DashboardStats } from '../../core/services/stats.service';
+import { ReferralManagementService, ReferralStats } from '../../core/services/referral-management.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -71,6 +72,29 @@ import { StatsService, DashboardStats } from '../../core/services/stats.service'
             <p class="text-sm font-medium text-purple-100">Produits au catalogue</p>
             <p class="text-2xl font-bold text-white">{{ stats.totalProducts }}</p>
           </div>
+        </div>
+      </div>
+
+      <!-- Parrainage -->
+      <div *ngIf="!isLoading && referralStats" class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2"><mat-icon class="text-admin-accent">group_add</mat-icon> Parrainage</h2>
+          <button class="text-admin-accent hover:underline text-sm font-medium" routerLink="/referrals">Voir le détail</button>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div><p class="text-xs uppercase text-slate-400 font-semibold">CA parrainé du mois</p>
+            <p class="text-xl font-bold text-slate-800">{{ referralStats.monthRevenue?.toLocaleString('fr-FR') }} FCFA</p></div>
+          <div><p class="text-xs uppercase text-slate-400 font-semibold">Commandes parrainées</p>
+            <p class="text-xl font-bold text-slate-800">{{ referralStats.monthOrders }}</p></div>
+          <div><p class="text-xs uppercase text-slate-400 font-semibold">Avoirs en circulation</p>
+            <p class="text-xl font-bold text-amber-600">{{ referralStats.creditOutstanding?.toLocaleString('fr-FR') }} FCFA</p></div>
+          <div><p class="text-xs uppercase text-slate-400 font-semibold">Top parrains</p>
+            <p *ngIf="!referralStats.topReferrers?.length" class="text-sm text-slate-400">Aucun pour l'instant</p>
+            <ol class="text-sm text-slate-700 list-decimal list-inside">
+              <li *ngFor="let t of referralStats.topReferrers" class="truncate">
+                <a [routerLink]="['/referrals/referrers', t.id]" class="hover:text-admin-accent">{{ t.name }}</a> <span class="text-slate-400">({{ t.orders }})</span>
+              </li>
+            </ol></div>
         </div>
       </div>
 
@@ -161,12 +185,14 @@ import { StatsService, DashboardStats } from '../../core/services/stats.service'
 })
 export class DashboardComponent implements OnInit {
   stats?: DashboardStats;
+  referralStats?: ReferralStats;
   isLoading = true;
   error?: string;
   greeting = 'Bonjour';
 
   constructor(
     private statsService: StatsService,
+    private referralService: ReferralManagementService,
     private cdr: ChangeDetectorRef
   ) { }
 
@@ -175,6 +201,11 @@ export class DashboardComponent implements OnInit {
     if (hour < 12) this.greeting = 'Bonjour';
     else if (hour < 18) this.greeting = 'Bon après-midi';
     else this.greeting = 'Bonsoir';
+
+    // Parrainage : affiché seulement s'il se charge, sans bloquer le reste du tableau de bord.
+    firstValueFrom(this.referralService.getStats())
+      .then(r => { this.referralStats = r; this.cdr.detectChanges(); })
+      .catch(() => undefined);
 
     this.isLoading = true;
     this.error = undefined;
