@@ -82,7 +82,7 @@ import {
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
           <mat-slide-toggle [(ngModel)]="settings.enabled">Programme actif</mat-slide-toggle>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label>Bonus (% du montant hors livraison)</mat-label>
+            <mat-label>Bonus (%, hors livraison)</mat-label>
             <input matInput type="number" min="0" max="100" [(ngModel)]="settings.bonusPercent">
           </mat-form-field>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
