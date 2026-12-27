@@ -52,10 +52,10 @@ import { GalleryManagementService, GalleryItem } from '../../../core/services/ga
           <mat-label>Catégorie</mat-label>
           <mat-select [(ngModel)]="categoryFilter" (selectionChange)="applyFilters()">
             <mat-option value="">Toutes</mat-option>
-            <mat-option value="locks">Locks</mat-option>
-            <mat-option value="tresses">Tresses</mat-option>
-            <mat-option value="soins">Soins</mat-option>
-            <mat-option value="education">Éducation</mat-option>
+            <mat-option value="salon">Salon &amp; Séjour</mat-option>
+            <mat-option value="chambre">Chambre &amp; Suite</mat-option>
+            <mat-option value="decoration">Art &amp; Décoration</mat-option>
+            <mat-option value="conseils">Conseils &amp; Astuces</mat-option>
           </mat-select>
         </mat-form-field>
         <mat-form-field appearance="outline" class="w-44">

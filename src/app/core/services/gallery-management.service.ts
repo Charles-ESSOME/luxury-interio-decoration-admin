@@ -9,7 +9,7 @@ export interface GalleryItem {
   title: string;
   type: 'image' | 'video' | 'iframe';
   url: string;
-  category: 'locks' | 'tresses' | 'soins' | 'education';
+  category: 'salon' | 'chambre' | 'decoration' | 'conseils';
   socialLink?: string;
   isActive: boolean;
   createdAt: string;
