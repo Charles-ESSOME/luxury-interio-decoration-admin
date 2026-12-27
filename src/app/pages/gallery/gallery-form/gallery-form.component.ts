@@ -45,7 +45,7 @@ import { UploadService } from '../../../core/services/upload.service';
           
           <mat-form-field appearance="outline" class="md:col-span-2">
             <mat-label>Titre de l'image/vidéo</mat-label>
-            <input matInput formControlName="title" placeholder="Ex: Locks Blondes Magnifiques">
+            <input matInput formControlName="title" placeholder="Ex: Salon aux tons chauds">
           </mat-form-field>
 
           <mat-form-field appearance="outline">

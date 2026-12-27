@@ -38,7 +38,7 @@ import { CouponManagementService, Coupon } from '../../core/services/coupon-mana
         </h2>
         <form [formGroup]="couponForm" (ngSubmit)="createCoupon()" class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <mat-form-field appearance="outline">
-            <mat-label>Code (ex: DREAD20)</mat-label>
+            <mat-label>Code (ex: LUNEA20)</mat-label>
             <input matInput formControlName="code" style="text-transform:uppercase">
           </mat-form-field>
           <mat-form-field appearance="outline">

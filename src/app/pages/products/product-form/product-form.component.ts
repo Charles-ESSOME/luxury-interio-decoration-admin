@@ -70,13 +70,13 @@ import { UploadService } from '../../../core/services/upload.service';
 
               <mat-form-field appearance="outline" class="md:col-span-2">
                 <mat-label>Nom du produit</mat-label>
-                <input matInput formControlName="name" placeholder="Ex: Dread Extensions Naturelles" (blur)="generateSlug()">
+                <input matInput formControlName="name" placeholder="Ex: Miroir Solaire doré" (blur)="generateSlug()">
                 <mat-error *ngIf="productForm.get('name')?.hasError('required')">Le nom est obligatoire</mat-error>
               </mat-form-field>
 
               <mat-form-field appearance="outline" class="md:col-span-2">
                 <mat-label>Slug (URL)</mat-label>
-                <input matInput formControlName="slug" placeholder="ex-dread-extensions" class="font-mono text-admin-accent mix-blend-multiply">
+                <input matInput formControlName="slug" placeholder="miroir-solaire-dore" class="font-mono text-admin-accent mix-blend-multiply">
               </mat-form-field>
 
               <mat-form-field appearance="outline" class="md:col-span-2">
@@ -246,7 +246,7 @@ import { UploadService } from '../../../core/services/upload.service';
                     
                     <mat-form-field appearance="outline" subscriptSizing="dynamic">
                       <mat-label>Réf / SKU</mat-label>
-                      <input matInput formControlName="sku" placeholder="DREAD-100ML" class="font-mono text-admin-accent">
+                      <input matInput formControlName="sku" placeholder="MIROIR-DORE-80" class="font-mono text-admin-accent">
                     </mat-form-field>
 
                     <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -294,7 +294,7 @@ import { UploadService } from '../../../core/services/upload.service';
                 <div class="pt-4 border-t border-slate-100">
                   <mat-form-field appearance="outline" class="w-full">
                     <mat-label>Mots-clés / Tags (séparés par des virgules)</mat-label>
-                    <input matInput (blur)="onTagsBlur($event)" placeholder="locks, entretien dreads, produit naturel">
+                    <input matInput (blur)="onTagsBlur($event)" placeholder="miroir, salon, doré">
                     <mat-icon matSuffix class="text-slate-400">sell</mat-icon>
                     <mat-hint>Validé quand vous quittez le champ.</mat-hint>
                   </mat-form-field>

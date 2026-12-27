@@ -26,9 +26,9 @@ import { ThemeService } from '../../core/theme/theme.service';
     template: `
     <mat-sidenav-container class="h-screen">
       <mat-sidenav #sidenav mode="side" opened class="w-64 bg-slate-900 text-white border-none" [autoFocus]="false">
-        <div class="p-6 text-2xl font-bold tracking-wider text-admin-accent flex items-center gap-2">
-          <mat-icon>home</mat-icon>
-          <span>LUXURY ADMIN</span>
+        <div class="px-6 pt-6 pb-4">
+          <img src="brand/logo_lunea_horizontal.png" alt="LUNÉA" width="840" height="207" class="w-44 h-auto">
+          <p class="mt-2 text-[11px] uppercase tracking-[0.25em] text-white/60">Administration</p>
         </div>
         
         <mat-nav-list class="admin-nav">
@@ -74,7 +74,7 @@ import { ThemeService } from '../../core/theme/theme.service';
           </a>
           
           <div class="mt-auto pt-10 px-4">
-            <button mat-stroked-button color="warn" class="w-full text-white border-white/20" (click)="logout()">
+            <button mat-stroked-button class="w-full" (click)="logout()">
               <mat-icon>logout</mat-icon> Déconnexion
             </button>
           </div>
@@ -105,11 +105,20 @@ import { ThemeService } from '../../core/theme/theme.service';
     styles: [`
     :host { display: block; }
     .active-link {
-      background-color: rgba(225, 178, 15, 0.2);
-      color: var(--color-admin-accent);
-      border-left: 4px solid var(--color-admin-accent);
+      background-color: rgba(219, 177, 104, 0.18);
+      color: var(--color-gold);
+      border-left: 4px solid var(--color-gold);
+      --mat-list-list-item-label-text-color: var(--color-gold);
     }
     .admin-nav {
+      --mat-list-list-item-label-text-color: #E9DFD8;
+      --mat-list-list-item-hover-label-text-color: #ffffff;
+      --mat-list-list-item-focus-label-text-color: #ffffff;
+      --mat-list-list-item-leading-icon-color: #DBB168;
+      --mat-list-list-item-hover-leading-icon-color: #F9E2AE;
+      --mat-list-list-item-focus-leading-icon-color: #F9E2AE;
+      --mat-button-outlined-label-text-color: #F9E2AE;
+      --mat-button-outlined-outline-color: rgba(219, 177, 104, 0.4);
       padding-left: 0.5rem;
       padding-right: 0.5rem;
       a {
@@ -117,8 +126,8 @@ import { ThemeService } from '../../core/theme/theme.service';
         margin-top: 0.25rem;
         margin-bottom: 0.25rem;
         transition: all 0.2s ease;
-        color: var(--text-faint);
-        &:hover { background-color: var(--surface-stronger); color: var(--text-inverse); }
+        color: #E9DFD8;
+        &:hover { background-color: rgba(255, 255, 255, 0.08); color: var(--text-inverse); }
       }
     }
     .sticky-toolbar {

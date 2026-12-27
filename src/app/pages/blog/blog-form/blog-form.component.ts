@@ -45,7 +45,7 @@ import { UploadService } from '../../../core/services/upload.service';
           
           <mat-form-field appearance="outline" class="md:col-span-2">
             <mat-label>Titre de l'article</mat-label>
-            <input matInput formControlName="title" placeholder="Ex: Comment entretenir ses locks" (blur)="generateSlug()">
+            <input matInput formControlName="title" placeholder="Ex: Comment choisir son miroir" (blur)="generateSlug()">
           </mat-form-field>
 
           <mat-form-field appearance="outline" class="md:col-span-2">
@@ -129,7 +129,7 @@ export class BlogFormComponent implements OnInit {
       slug: ['', Validators.required],
       content: ['', Validators.required],
       excerpt: [''],
-      author: ['Admin CM2'],
+      author: ['LUNÉA'],
       mainImage: [''],
       tags: [[]],
       isActive: [true]
