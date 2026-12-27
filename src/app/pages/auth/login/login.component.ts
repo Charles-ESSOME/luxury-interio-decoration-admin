@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -137,7 +137,8 @@ export class LoginComponent {
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {
     this.form = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
@@ -160,6 +161,8 @@ export class LoginComponent {
       this.error = err?.error?.message || err?.message || 'Connexion impossible. Vérifiez vos identifiants.';
     } finally {
       this.isSubmitting = false;
+      // Application sans zone.js : sans cet appel, le message d'erreur ne s'affiche pas
+      this.cdr.markForCheck();
     }
   }
 }
