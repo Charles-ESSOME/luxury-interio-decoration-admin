@@ -156,7 +156,7 @@ export class LoginComponent {
 
     try {
       await firstValueFrom(this.authService.login(payload));
-      await this.router.navigate(['/dashboard']);
+      await this.router.navigateByUrl(this.authService.homeUrl());
     } catch (err: any) {
       this.error = err?.error?.message || err?.message || 'Connexion impossible. Vérifiez vos identifiants.';
     } finally {
