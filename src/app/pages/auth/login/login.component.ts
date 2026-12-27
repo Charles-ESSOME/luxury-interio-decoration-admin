@@ -27,11 +27,9 @@ import { AuthService } from '../../../core/auth/auth.service';
       <p-card styleClass="login-card">
         <ng-template pTemplate="header">
           <div class="login-header">
-            <div class="brand-badge">
-              <i class="pi pi-shield"></i>
-            </div>
+            <img src="brand/logo_lunea.jpg" alt="LUNÉA — Plus qu'une boutique, une expérience" width="1535" height="1024" class="brand-logo">
             <div>
-              <h1>Admin Luxury</h1>
+              <h1>Administration</h1>
               <p>Connexion sécurisée</p>
             </div>
           </div>
@@ -80,40 +78,35 @@ import { AuthService } from '../../../core/auth/auth.service';
       display: grid;
       place-items: center;
       padding: 1rem;
-      background:
-        radial-gradient(900px circle at top right, rgba(14, 116, 144, 0.2), transparent 50%),
-        linear-gradient(140deg, #ecfeff 0%, #f8fafc 55%, #eff6ff 100%);
+      background: linear-gradient(140deg, #58071D 0%, #3A000C 55%, #28000A 100%);
     }
     .login-card {
       width: min(100%, 430px);
       border-radius: 18px;
-      border: 1px solid #dbeafe;
-      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+      border: 1px solid rgba(219, 177, 104, 0.4);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
     }
     .login-header {
       display: flex;
-      align-items: center;
+      flex-direction: column;
       gap: 0.9rem;
+      text-align: center;
       padding: 1.5rem 1.5rem 0;
     }
-    .brand-badge {
-      width: 2.7rem;
-      height: 2.7rem;
-      border-radius: 0.75rem;
-      display: grid;
-      place-items: center;
-      color: #fff;
-      background: linear-gradient(135deg, #0369a1, #1d4ed8);
+    .brand-logo {
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
     }
     h1 {
       margin: 0;
       font-size: 1.35rem;
-      color: #0f172a;
+      color: var(--text-primary);
     }
     p {
       margin: 0.2rem 0 0;
       font-size: 0.9rem;
-      color: #64748b;
+      color: var(--text-muted);
     }
     .login-form {
       display: grid;
@@ -127,7 +120,7 @@ import { AuthService } from '../../../core/auth/auth.service';
     .field label {
       font-size: 0.9rem;
       font-weight: 600;
-      color: #334155;
+      color: var(--text-secondary);
     }
     .field-error {
       color: #dc2626;

@@ -1,6 +1,6 @@
 @use '@angular/material' as mat;
 
-/* ═══ Global Styles — Dread Locks Admin ═══ */
+/* ═══ Global Styles — LUNÉA Admin ═══ */
 /* Tailwind CSS v4 — imported and configured here */
 @import "tailwindcss";
 @import 'primeicons/primeicons.css';
@@ -9,71 +9,96 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
-  --color-admin-accent: #E1B20F;
-  --color-admin-accent-hover: #c9a00d;
+  --color-admin-accent: #6B0A24;
+  --color-admin-accent-hover: #58071D;
+  /* Neutres chauds de la charte, à la place du gris bleuté de Tailwind */
+  --color-slate-50: #FBF8F5;
+  --color-slate-100: #F5EFEA;
+  --color-slate-200: #E9DFD8;
+  --color-slate-300: #D6C7BF;
+  --color-slate-400: #A3918A;
+  --color-slate-500: #756460;
+  --color-slate-600: #5C4B47;
+  --color-slate-700: #463633;
+  --color-slate-800: #2F2120;
+  --color-slate-900: #1F1112;
 }
 
 html {
   @include mat.theme((
     color: (
-      primary: mat.$yellow-palette,
-      tertiary: mat.$violet-palette
+      primary: mat.$rose-palette,
+      tertiary: mat.$yellow-palette
     ),
-    typography: Roboto,
+    typography: Montserrat,
     density: 0,
   ));
   color-scheme: light;
+
+  /* Bordeaux et or du logo LUNÉA */
+  --mat-sys-primary: light-dark(#6B0A24, #DBB168);
+  --mat-sys-on-primary: light-dark(#ffffff, #28000A);
+  --mat-sys-primary-container: light-dark(#F5E1E6, #58071D);
+  --mat-sys-on-primary-container: light-dark(#3A000C, #F9E2AE);
+  --mat-sys-secondary-container: light-dark(#FAEDCB, #58071D);
+  --mat-sys-on-secondary-container: light-dark(#3A000C, #F9E2AE);
 }
 
 html, body { height: 100%; margin: 0; }
 
 /* ═══ CSS Custom Properties (Theme Variables) ═══ */
 :root {
-  --color-admin-accent: #E1B20F;
-  --color-admin-accent-hover: #c9a00d;
+  --color-admin-accent: #6B0A24;
+  --color-admin-accent-hover: #58071D;
+  /* Accent des textes et icônes : bordeaux en clair, or en sombre */
+  --color-admin-accent-text: #6B0A24;
+  --color-gold: #DBB168;
 
-  --app-bg: #f8fafc;
+  --app-bg: #FBF8F5;
   --surface: #ffffff;
-  --surface-soft: #f8fafc;
-  --surface-muted: #f1f5f9;
-  --surface-strong: #1e293b;
-  --surface-stronger: #0f172a;
-  --text-primary: #1e293b;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --text-faint: #94a3b8;
+  --surface-soft: #FBF8F5;
+  --surface-muted: #F5EFEA;
+  --surface-strong: #2F2120;
+  --surface-stronger: #3A000C;
+  --text-primary: #2F2120;
+  --text-secondary: #5C4B47;
+  --text-muted: #756460;
+  --text-faint: #A3918A;
   --text-inverse: #ffffff;
-  --border-soft: #f1f5f9;
-  --border-default: #e2e8f0;
-  --hover-soft: #f8fafc;
-  --hover-strong: #1e293b;
+  --border-soft: #F5EFEA;
+  --border-default: #E9DFD8;
+  --hover-soft: #FBF8F5;
+  --hover-strong: #2F2120;
   --bg-translucent: rgba(255, 255, 255, 0.8);
   --border-translucent: rgba(0, 0, 0, 0.1);
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --app-bg: #0b1220;
-  --surface: #111827;
-  --surface-soft: #0f172a;
-  --surface-muted: #1e293b;
-  --surface-strong: #0f172a;
-  --surface-stronger: #020617;
-  --text-primary: #e2e8f0;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --text-faint: #64748b;
+  --color-admin-accent: #8A1836;
+  --color-admin-accent-hover: #A9445E;
+  --color-admin-accent-text: #DBB168;
+  --app-bg: #150B0C;
+  --surface: #211415;
+  --surface-soft: #1A0F10;
+  --surface-muted: #2F2120;
+  --surface-strong: #1A0F10;
+  --surface-stronger: #28000A;
+  --text-primary: #F5EFEA;
+  --text-secondary: #D6C7BF;
+  --text-muted: #B5A49C;
+  --text-faint: #8C7A73;
   --text-inverse: #ffffff;
-  --border-soft: #1f2937;
-  --border-default: #334155;
-  --hover-soft: #1e293b;
-  --hover-strong: #0f172a;
-  --bg-translucent: rgba(15, 23, 42, 0.8);
+  --border-soft: #2F2120;
+  --border-default: #463633;
+  --hover-soft: #2F2120;
+  --hover-strong: #1A0F10;
+  --bg-translucent: rgba(26, 15, 16, 0.8);
   --border-translucent: rgba(255, 255, 255, 0.1);
 }
 
 body {
-  font-family: Roboto, "Helvetica Neue", sans-serif;
+  font-family: Montserrat, Roboto, "Helvetica Neue", sans-serif;
   background-color: var(--app-bg);
   color: var(--text-primary);
   transition: background-color 0.2s ease, color 0.2s ease;
@@ -81,10 +106,12 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+h1, h2, .font-brand { font-family: "Cormorant Garamond", Georgia, serif; }
+
 /* ═══ Admin Accent Color Utility Classes ═══ */
-.text-admin-accent { color: var(--color-admin-accent) !important; }
+.text-admin-accent { color: var(--color-admin-accent-text) !important; }
 .bg-admin-accent { background-color: var(--color-admin-accent) !important; }
-.bg-admin-accent\/20, .bg-admin-accent\/10 { background-color: rgba(225, 178, 15, 0.2) !important; }
+.bg-admin-accent\/20, .bg-admin-accent\/10 { background-color: rgba(209, 151, 56, 0.18) !important; }
 .border-admin-accent { border-color: var(--color-admin-accent) !important; }
 
 /* ═══ Theme-aware background overrides ═══ */
@@ -183,4 +210,4 @@ table.mat-mdc-table {
 [data-theme='dark'] .border-slate-100 { border-color: var(--border-soft) !important; }
 [data-theme='dark'] .border-slate-200 { border-color: var(--border-default) !important; }
 [data-theme='dark'] .text-slate-500, [data-theme='dark'] .text-slate-600 { color: var(--text-secondary) !important; }
-[data-theme='dark'] .text-slate-800, [data-theme='dark'] .text-slate-700 { color: var(--text-primary) !important; }
+[data-theme='dark'] .text-slate-900, [data-theme='dark'] .text-slate-800, [data-theme='dark'] .text-slate-700 { color: var(--text-primary) !important; }

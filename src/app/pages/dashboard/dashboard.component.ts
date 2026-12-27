@@ -15,7 +15,7 @@ import { ReferralManagementService, ReferralStats } from '../../core/services/re
       <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 class="text-3xl font-bold text-slate-800">{{ greeting }} 👋</h1>
-          <p class="text-slate-500">Voici un résumé de l'activité de votre boutique Luxury Interior Decoration.</p>
+          <p class="text-slate-500">Voici un résumé de l'activité de votre boutique LUNÉA.</p>
         </div>
         <div class="flex gap-3">
           <a routerLink="/products/new" class="inline-flex items-center gap-2 px-4 py-2 bg-admin-accent text-white rounded-xl text-sm font-semibold hover:opacity-90 transition-all shadow-sm">
@@ -34,42 +34,42 @@ import { ReferralManagementService, ReferralStats } from '../../core/services/re
 
       <!-- Stats Grid -->
       <div *ngIf="!isLoading && stats" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div class="bg-gradient-to-br from-blue-500 to-blue-600 p-6 rounded-2xl shadow-lg flex items-center gap-4 transition-transform hover:scale-[1.02]">
+        <div class="bg-gradient-to-br from-[#6B0A24] to-[#470416] p-6 rounded-2xl shadow-lg flex items-center gap-4 transition-transform hover:scale-[1.02]">
           <div class="w-12 h-12 rounded-xl bg-white/20 text-white flex items-center justify-center">
             <mat-icon>payments</mat-icon>
           </div>
           <div>
-            <p class="text-sm font-medium text-blue-100">CA Total</p>
+            <p class="text-sm font-medium text-white/80">CA Total</p>
             <p class="text-2xl font-bold text-white">{{ stats.totalRevenue?.toLocaleString('fr-FR') }} FCFA</p>
           </div>
         </div>
 
-        <div class="bg-gradient-to-br from-orange-400 to-orange-500 p-6 rounded-2xl shadow-lg flex items-center gap-4 transition-transform hover:scale-[1.02]">
+        <div class="bg-gradient-to-br from-[#A87526] to-[#7F5720] p-6 rounded-2xl shadow-lg flex items-center gap-4 transition-transform hover:scale-[1.02]">
           <div class="w-12 h-12 rounded-xl bg-white/20 text-white flex items-center justify-center">
             <mat-icon>shopping_bag</mat-icon>
           </div>
           <div>
-            <p class="text-sm font-medium text-orange-100">Commandes du mois</p>
+            <p class="text-sm font-medium text-white/80">Commandes du mois</p>
             <p class="text-2xl font-bold text-white">{{ stats.monthlyOrders }}</p>
           </div>
         </div>
 
-        <div class="bg-gradient-to-br from-green-500 to-emerald-600 p-6 rounded-2xl shadow-lg flex items-center gap-4 transition-transform hover:scale-[1.02]">
+        <div class="bg-gradient-to-br from-[#3A000C] to-[#28000A] p-6 rounded-2xl shadow-lg flex items-center gap-4 transition-transform hover:scale-[1.02]">
           <div class="w-12 h-12 rounded-xl bg-white/20 text-white flex items-center justify-center">
             <mat-icon>event_available</mat-icon>
           </div>
           <div>
-            <p class="text-sm font-medium text-green-100">Réservations du mois</p>
+            <p class="text-sm font-medium text-white/80">Réservations du mois</p>
             <p class="text-2xl font-bold text-white">{{ stats.monthlyBookings }}</p>
           </div>
         </div>
 
-        <div class="bg-gradient-to-br from-purple-500 to-indigo-600 p-6 rounded-2xl shadow-lg flex items-center gap-4 transition-transform hover:scale-[1.02]">
+        <div class="bg-gradient-to-br from-[#7F5720] to-[#5C3F1A] p-6 rounded-2xl shadow-lg flex items-center gap-4 transition-transform hover:scale-[1.02]">
           <div class="w-12 h-12 rounded-xl bg-white/20 text-white flex items-center justify-center">
             <mat-icon>inventory_2</mat-icon>
           </div>
           <div>
-            <p class="text-sm font-medium text-purple-100">Produits au catalogue</p>
+            <p class="text-sm font-medium text-white/80">Produits au catalogue</p>
             <p class="text-2xl font-bold text-white">{{ stats.totalProducts }}</p>
           </div>
         </div>

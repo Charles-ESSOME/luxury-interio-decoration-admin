@@ -1,12 +1,23 @@
-/* ═══ Tailwind CSS v4 — Dread Locks Admin ═══ */
+/* ═══ Tailwind CSS v4 — LUNÉA Admin ═══ */
 @import "tailwindcss";
 
 /* Force dark mode to use [data-theme='dark'] instead of OS prefers-color-scheme */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
-  --color-admin-accent: #E1B20F;
-  --color-admin-accent-hover: #c9a00d;
+  --color-admin-accent: #6B0A24;
+  --color-admin-accent-hover: #58071D;
+  /* Neutres chauds de la charte, à la place du gris bleuté de Tailwind */
+  --color-slate-50: #FBF8F5;
+  --color-slate-100: #F5EFEA;
+  --color-slate-200: #E9DFD8;
+  --color-slate-300: #D6C7BF;
+  --color-slate-400: #A3918A;
+  --color-slate-500: #756460;
+  --color-slate-600: #5C4B47;
+  --color-slate-700: #463633;
+  --color-slate-800: #2F2120;
+  --color-slate-900: #1F1112;
   --color-surface: var(--surface, #ffffff);
-  --color-app-bg: var(--app-bg, #f8fafc);
+  --color-app-bg: var(--app-bg, #FBF8F5);
 }
