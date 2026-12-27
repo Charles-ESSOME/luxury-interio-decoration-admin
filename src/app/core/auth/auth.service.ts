@@ -30,12 +30,7 @@ export class AuthService {
           throw new Error('Accès refusé: ce compte n\'est pas administrateur.');
         }
 
-        localStorage.setItem(this.tokenKey, token);
-        if (response.refreshToken) {
-          localStorage.setItem(this.refreshTokenKey, response.refreshToken);
-        } else {
-          localStorage.removeItem(this.refreshTokenKey);
-        }
+        this.storeTokens(token, response.refreshToken);
         if (user) {
           localStorage.setItem(this.userKey, JSON.stringify(user));
         } else {
@@ -45,6 +40,24 @@ export class AuthService {
       }),
       map((response) => response.user ?? null)
     );
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http.post<LoginResponse>(apiUrl('/auth/change-password'), { currentPassword, newPassword }).pipe(
+      // Les anciens jetons sont refusés après le changement : on garde les nouveaux
+      map((response) => {
+        if (response.accessToken) this.storeTokens(response.accessToken, response.refreshToken);
+      })
+    );
+  }
+
+  private storeTokens(accessToken: string, refreshToken?: string): void {
+    localStorage.setItem(this.tokenKey, accessToken);
+    if (refreshToken) {
+      localStorage.setItem(this.refreshTokenKey, refreshToken);
+    } else {
+      localStorage.removeItem(this.refreshTokenKey);
+    }
   }
 
   logout(): void {
