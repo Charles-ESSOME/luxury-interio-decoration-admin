@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatSidenavModule } from '@angular/material/sidenav';
@@ -32,47 +32,13 @@ import { ThemeService } from '../../core/theme/theme.service';
         </div>
         
         <mat-nav-list class="admin-nav">
-          <a mat-list-item routerLink="/dashboard" routerLinkActive="active-link" [routerLinkActiveOptions]="{exact: true}">
-            <mat-icon matListItemIcon>dashboard</mat-icon>
-            <span matListItemTitle>Dashboard</span>
-          </a>
-          <a mat-list-item routerLink="/products" routerLinkActive="active-link">
-            <mat-icon matListItemIcon>inventory_2</mat-icon>
-            <span matListItemTitle>Produits</span>
-          </a>
-          <a mat-list-item routerLink="/categories" routerLinkActive="active-link">
-            <mat-icon matListItemIcon>category</mat-icon>
-            <span matListItemTitle>Catégories</span>
-          </a>
-          <a mat-list-item routerLink="/orders" routerLinkActive="active-link">
-            <mat-icon matListItemIcon>shopping_cart</mat-icon>
-            <span matListItemTitle>Commandes</span>
-          </a>
-          <a mat-list-item routerLink="/bookings" routerLinkActive="active-link">
-            <mat-icon matListItemIcon>event</mat-icon>
-            <span matListItemTitle>Réservations</span>
-          </a>
-          <a mat-list-item routerLink="/users" routerLinkActive="active-link">
-            <mat-icon matListItemIcon>people</mat-icon>
-            <span matListItemTitle>Utilisateurs</span>
-          </a>
-          <a mat-list-item routerLink="/blog" routerLinkActive="active-link">
-            <mat-icon matListItemIcon>article</mat-icon>
-            <span matListItemTitle>Gérer le Blog</span>
-          </a>
-          <a mat-list-item routerLink="/gallery" routerLinkActive="active-link">
-            <mat-icon matListItemIcon>collections</mat-icon>
-            <span matListItemTitle>Gérer la Galerie</span>
-          </a>
-          <a mat-list-item routerLink="/coupons" routerLinkActive="active-link">
-            <mat-icon matListItemIcon>local_offer</mat-icon>
-            <span matListItemTitle>Promotions</span>
-          </a>
-          <a mat-list-item routerLink="/referrals" routerLinkActive="active-link">
-            <mat-icon matListItemIcon>group_add</mat-icon>
-            <span matListItemTitle>Parrainages</span>
-          </a>
-          
+          @for (section of auth.sections(); track section.path) {
+            <a mat-list-item [routerLink]="section.path" routerLinkActive="active-link">
+              <mat-icon matListItemIcon>{{ section.icon }}</mat-icon>
+              <span matListItemTitle>{{ section.label }}</span>
+            </a>
+          }
+
           <div class="mt-auto pt-10 px-4">
             <button mat-stroked-button class="w-full" (click)="logout()">
               <mat-icon>logout</mat-icon> Déconnexion
@@ -94,8 +60,8 @@ import { ThemeService } from '../../core/theme/theme.service';
              <a mat-button routerLink="/account/password">
                <mat-icon>lock</mat-icon> Mot de passe
              </a>
-             <span class="text-slate-600 font-medium">{{ adminDisplayName }}</span>
-             <div class="w-10 h-10 rounded-full bg-admin-accent flex items-center justify-center text-white font-bold">{{ adminInitial }}</div>
+             <span class="text-slate-600 font-medium">{{ displayName() }}</span>
+             <div class="w-10 h-10 rounded-full bg-admin-accent flex items-center justify-center text-white font-bold">{{ displayName().charAt(0).toUpperCase() }}</div>
           </div>
         </mat-toolbar>
 
@@ -141,24 +107,24 @@ import { ThemeService } from '../../core/theme/theme.service';
   `]
 })
 export class AdminLayoutComponent {
-  adminDisplayName = 'Administrateur';
-  adminInitial = 'A';
-  isDarkTheme = false;
+  readonly displayName = computed(() => {
+    const user = this.auth.user();
+    return `${user?.profile?.firstName || ''} ${user?.profile?.lastName || ''}`.trim() || user?.email || 'Administrateur';
+  });
+  isDarkTheme: boolean;
 
   constructor(
-    private authService: AuthService,
+    protected readonly auth: AuthService,
     private router: Router,
     private themeService: ThemeService
   ) {
-    const user = this.authService.getCurrentUser();
-    const fullName = `${user?.profile?.firstName || ''} ${user?.profile?.lastName || ''}`.trim();
-    this.adminDisplayName = fullName || user?.email || 'Administrateur';
-    this.adminInitial = this.adminDisplayName.charAt(0).toUpperCase();
     this.isDarkTheme = this.themeService.isDark();
+    // Une API injoignable ne doit pas bloquer l'admin ; un 401 est géré par l'intercepteur.
+    this.auth.refreshUser().subscribe({ error: () => {} });
   }
 
   logout(): void {
-    this.authService.logout();
+    this.auth.logout();
     this.router.navigate(['/login']);
   }
 

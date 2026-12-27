@@ -1,265 +1,254 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { MatTableModule } from '@angular/material/table';
-import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
-import { MatMenuModule } from '@angular/material/menu';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { firstValueFrom, Subject, debounceTime, distinctUntilChanged } from 'rxjs';
-import { MessageModule } from 'primeng/message';
-import { UserManagementService, AdminUser } from '../../core/services/user-management.service';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatSelectModule } from '@angular/material/select';
+import { debounceTime, firstValueFrom, Subject } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
+import { roleInfo, ROLES } from '../../core/auth/permissions';
+import {
+  AdminUser, userDisplayName, UserFilters, UserManagementService, UserStats, userStatus
+} from '../../core/services/user-management.service';
+import { FRENCH_PAGINATOR } from '../../core/utils/french-paginator';
+import { UserCreateDialogComponent } from './user-create-dialog.component';
+
+const NO_FILTER: UserFilters = { search: '', type: '', role: '', isActive: '', sort: 'recent' };
 
 @Component({
   selector: 'app-user-list',
   standalone: true,
+  providers: [FRENCH_PAGINATOR],
   imports: [
-    CommonModule, 
-    MatTableModule, 
-    MatIconModule, 
-    MatButtonModule, 
-    MatMenuModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatPaginatorModule,
-    FormsModule,
-    MessageModule
+    DatePipe, DecimalPipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule,
+    MatInputModule, MatPaginatorModule, MatSelectModule
   ],
   template: `
     <div class="space-y-6">
       <header class="flex justify-between items-center gap-4 flex-wrap">
         <div>
-          <h1 class="text-3xl font-bold text-slate-800">Gestion des Utilisateurs</h1>
-          <p class="text-slate-500">Gérez les comptes clients et les accès administrateurs.</p>
+          <h1 class="text-3xl font-bold text-slate-800">Utilisateurs</h1>
+          <p class="text-slate-500">{{ canManageTeam ? 'Vos clients et les membres de votre équipe.' : 'Vos clients.' }}</p>
         </div>
+        @if (canManage) {
+          <div class="flex gap-2 flex-wrap">
+            <button mat-stroked-button (click)="exportCsv()" [disabled]="exporting()"><mat-icon>download</mat-icon> Exporter</button>
+            <button mat-flat-button (click)="openCreate()"><mat-icon>person_add</mat-icon> Nouvel utilisateur</button>
+          </div>
+        }
       </header>
 
-      <!-- Search and Filters -->
-      <div class="bg-surface p-4 rounded-xl shadow-sm border border-slate-100 flex gap-4 flex-wrap items-center">
-        <mat-form-field appearance="outline" class="flex-1 min-w-[300px] search-field">
-          <mat-label>Rechercher un utilisateur</mat-label>
-          <input matInput [(ngModel)]="searchQuery" (ngModelChange)="onSearchChange($event)" placeholder="Nom, Email ou Téléphone...">
+      @if (stats(); as s) {
+        <div class="grid grid-cols-2 gap-4" [class.lg:grid-cols-4]="s.team !== null" [class.lg:grid-cols-3]="s.team === null">
+          @for (card of cards(); track card.label) {
+            <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+              <p class="text-sm text-slate-500">{{ card.label }}</p>
+              <p class="text-2xl font-bold text-slate-800 mt-1">{{ card.value | number }}</p>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex gap-4 flex-wrap items-center">
+        <mat-form-field appearance="outline" class="flex-1 min-w-[240px]" subscriptSizing="dynamic">
+          <mat-label>Nom, e-mail ou téléphone</mat-label>
+          <input matInput type="search" [(ngModel)]="filters.search" (ngModelChange)="search$.next()">
           <mat-icon matPrefix>search</mat-icon>
         </mat-form-field>
-
-        <mat-form-field appearance="outline" class="w-48">
-          <mat-label>Rôle</mat-label>
-          <mat-select [(ngModel)]="roleFilter" (selectionChange)="onFilterChange()">
-            <mat-option value="">Tous les rôles</mat-option>
-            <mat-option value="admin">Admin</mat-option>
-            <mat-option value="client">Client</mat-option>
+        @if (canManageTeam) {
+          <mat-form-field appearance="outline" class="w-48" subscriptSizing="dynamic">
+            <mat-label>Rôle</mat-label>
+            <mat-select [ngModel]="filters.type === 'team' ? 'team' : filters.role" (ngModelChange)="setRole($event)">
+              <mat-option value="">Tous</mat-option>
+              <mat-option value="team">Toute l'équipe</mat-option>
+              @for (role of roles; track role.value) { <mat-option [value]="role.value">{{ role.label }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+        }
+        <mat-form-field appearance="outline" class="w-40" subscriptSizing="dynamic">
+          <mat-label>Statut</mat-label>
+          <mat-select [(ngModel)]="filters.isActive" (selectionChange)="load(1)">
+            <mat-option value="">Tous</mat-option>
+            <mat-option value="true">Actifs</mat-option>
+            <mat-option value="false">Suspendus</mat-option>
           </mat-select>
         </mat-form-field>
-
-        <mat-form-field appearance="outline" class="w-48">
-          <mat-label>Statut</mat-label>
-          <mat-select [(ngModel)]="statusFilter" (selectionChange)="onFilterChange()">
-            <mat-option value="all">Tous les statuts</mat-option>
-            <mat-option value="active">Actif</mat-option>
-            <mat-option value="inactive">Suspendu</mat-option>
+        <mat-form-field appearance="outline" class="w-52" subscriptSizing="dynamic">
+          <mat-label>Trier par</mat-label>
+          <mat-select [(ngModel)]="filters.sort" (selectionChange)="load(1)">
+            <mat-option value="recent">Plus récents</mat-option>
+            <mat-option value="oldest">Plus anciens</mat-option>
+            <mat-option value="name">Prénom</mat-option>
+            <mat-option value="lastLogin">Dernière connexion</mat-option>
           </mat-select>
         </mat-form-field>
       </div>
 
-      <div class="table-shell border border-slate-100 overflow-hidden">
-        <div *ngIf="isLoading" class="p-8 text-center text-slate-500 flex flex-col items-center gap-2">
-           <mat-icon class="animate-spin">sync</mat-icon>
-           <span>Chargement des utilisateurs...</span>
+      @if (error()) { <div role="alert" class="p-4 bg-red-50 text-red-600 rounded-xl border border-red-100">{{ error() }}</div> }
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+        <div class="overflow-x-auto" [class.opacity-50]="loading()">
+          @if (users().length) {
+            <table class="w-full text-left">
+              <thead class="bg-slate-50 text-slate-500 text-sm">
+                <tr>
+                  <th class="px-5 py-3 font-semibold">Utilisateur</th>
+                  <th class="px-5 py-3 font-semibold">Téléphone</th>
+                  <th class="px-5 py-3 font-semibold">Rôle</th>
+                  <th class="px-5 py-3 font-semibold">Statut</th>
+                  <th class="px-5 py-3 font-semibold">Dernière connexion</th>
+                  <th class="px-5 py-3 font-semibold">Inscrit le</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                @for (user of users(); track user._id) {
+                  <tr class="relative hover:bg-slate-50">
+                    <td class="px-5 py-3">
+                      <div class="flex items-center gap-3">
+                        @if (user.profile?.avatar) {
+                          <img [src]="user.profile?.avatar" alt="" class="w-10 h-10 rounded-full object-cover">
+                        } @else {
+                          <span aria-hidden="true" class="w-10 h-10 shrink-0 rounded-full bg-admin-accent flex items-center justify-center text-white font-bold text-sm">{{ name(user).charAt(0).toUpperCase() }}</span>
+                        }
+                        <div>
+                          <!-- Le lien couvre toute la ligne -->
+                          <a [routerLink]="['/users', user._id]" class="font-medium text-slate-800 after:absolute after:inset-0">{{ name(user) }}</a>
+                          <div class="text-xs text-slate-500">{{ user.email }}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-5 py-3 text-sm text-slate-600 whitespace-nowrap">{{ user.profile?.phone || '—' }}</td>
+                    <td class="px-5 py-3"><span class="px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap" [class]="role(user.role).badge">{{ role(user.role).label }}</span></td>
+                    <td class="px-5 py-3"><span class="px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap" [class]="status(user).badge">{{ status(user).label }}</span></td>
+                    <td class="px-5 py-3 text-sm text-slate-500">{{ (user.lastLoginAt | date:'dd/MM/yyyy') || '—' }}</td>
+                    <td class="px-5 py-3 text-sm text-slate-500">{{ user.createdAt | date:'dd/MM/yyyy' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else if (!loading() && !error()) {
+            <div class="p-12 text-center text-slate-500">
+              <p>Aucun utilisateur ne correspond.</p>
+              <button mat-button (click)="reset()">Effacer les filtres</button>
+            </div>
+          }
         </div>
-        
-        <p-message *ngIf="error" severity="error">{{ error }}</p-message>
-        
-        <table mat-table [dataSource]="users" class="w-full" *ngIf="!isLoading">
-          <ng-container matColumnDef="avatar">
-            <th mat-header-cell *matHeaderCellDef></th>
-            <td mat-cell *matCellDef="let row">
-              <div *ngIf="row.profile?.avatar" class="w-10 h-10 rounded-full bg-cover bg-center my-2" [style.backgroundImage]="'url(' + row.profile.avatar + ')'"></div>
-              <div *ngIf="!row.profile?.avatar" class="w-10 h-10 rounded-full bg-admin-accent flex items-center justify-center text-white font-bold text-sm my-2">
-                {{ (row.profile?.firstName || row.email)[0].toUpperCase() }}
-              </div>
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="name">
-            <th mat-header-cell *matHeaderCellDef>Utilisateur</th>
-            <td mat-cell *matCellDef="let row">
-              <div class="font-medium text-slate-800">{{ row.profile?.firstName }} {{ row.profile?.lastName }}</div>
-              <div class="text-xs text-slate-400">{{ row.email }}</div>
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="role">
-            <th mat-header-cell *matHeaderCellDef>Rôle</th>
-            <td mat-cell *matCellDef="let row">
-              <span class="px-3 py-1 rounded-full text-xs font-bold uppercase"
-                [ngClass]="row.role === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-600'">
-                {{ row.role }}
-              </span>
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef>Statut</th>
-            <td mat-cell *matCellDef="let row">
-              <span class="px-3 py-1 rounded-full text-xs font-bold"
-                [ngClass]="row.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'">
-                {{ row.isActive ? 'Actif' : 'Suspendu' }}
-              </span>
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="date">
-            <th mat-header-cell *matHeaderCellDef>Inscrit le</th>
-            <td mat-cell *matCellDef="let row" class="text-sm text-slate-500">{{ row.createdAt | date:'mediumDate' }}</td>
-          </ng-container>
-
-          <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef>Actions</th>
-            <td mat-cell *matCellDef="let row">
-              <button mat-icon-button [matMenuTriggerFor]="menu" [disabled]="updatingId === row._id">
-                <mat-icon>more_vert</mat-icon>
-              </button>
-              <mat-menu #menu="matMenu">
-                <button mat-menu-item (click)="setRole(row._id, 'admin')" *ngIf="row.role !== 'admin'">
-                  <mat-icon>admin_panel_settings</mat-icon> <span>Passer admin</span>
-                </button>
-                <button mat-menu-item (click)="setRole(row._id, 'client')" *ngIf="row.role === 'admin'">
-                  <mat-icon>person</mat-icon> <span>Rétrograder client</span>
-                </button>
-                <button mat-menu-item (click)="toggleActive(row._id)">
-                  <mat-icon>{{ row.isActive ? 'block' : 'check_circle' }}</mat-icon>
-                  <span>{{ row.isActive ? 'Suspendre' : 'Réactiver' }}</span>
-                </button>
-              </mat-menu>
-            </td>
-          </ng-container>
-
-          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-        </table>
-
-        <div *ngIf="users.length === 0 && !isLoading" class="p-20 text-center text-slate-400">
-          <mat-icon class="text-6xl mb-4">people</mat-icon>
-          <p>Aucun utilisateur trouvé.</p>
-        </div>
-
-        <mat-paginator
-          [length]="totalUsers"
-          [pageSize]="pageSize"
-          [pageSizeOptions]="[10, 20, 50]"
-          (page)="handlePageEvent($event)"
-          aria-label="Sélectionnez la page">
-        </mat-paginator>
+        <mat-paginator [length]="total()" [pageIndex]="page() - 1" [pageSize]="pageSize" [pageSizeOptions]="[10, 20, 50]"
+          (page)="onPage($event)" aria-label="Pages d'utilisateurs"></mat-paginator>
       </div>
     </div>
-  `,
-  styles: [`
-    .search-field ::ng-deep .mat-mdc-text-field-wrapper {
-      background-color: var(--surface) !important;
-    }
-    .table-shell {
-      background-color: var(--surface);
-      border-radius: 1rem;
-    }
-  `]
+  `
 })
 export class UserListComponent implements OnInit {
-  users: AdminUser[] = [];
-  displayedColumns = ['avatar', 'name', 'role', 'status', 'date', 'actions'];
-  isLoading = false;
-  error?: string;
-  updatingId?: string;
+  private readonly service = inject(UserManagementService);
+  private readonly dialog = inject(MatDialog);
+  private readonly auth = inject(AuthService);
 
-  // Search & Filter state
-  searchQuery = '';
-  roleFilter = '';
-  statusFilter = 'all';
-  
-  // Pagination state
-  totalUsers = 0;
+  readonly canManage = this.auth.can('users.manage');
+  readonly canManageTeam = this.auth.can('team.manage');
+  readonly roles = ROLES;
+  readonly role = roleInfo;
+  readonly name = userDisplayName;
+  readonly status = userStatus;
+
+  readonly users = signal<AdminUser[]>([]);
+  readonly stats = signal<UserStats | null>(null);
+  readonly cards = computed(() => {
+    const s = this.stats();
+    if (!s) return [];
+    return [
+      { label: 'Clients', value: s.totalClients },
+      { label: 'Nouveaux ce mois-ci', value: s.newThisMonth },
+      { label: 'Clients suspendus', value: s.suspended },
+      ...(s.team === null ? [] : [{ label: 'Membres de l\'équipe', value: s.team }]),
+    ];
+  });
+  readonly total = signal(0);
+  readonly page = signal(1);
+  readonly loading = signal(false);
+  readonly exporting = signal(false);
+  readonly error = signal('');
+  readonly search$ = new Subject<void>();
+
+  filters: UserFilters = { ...NO_FILTER };
   pageSize = 20;
-  currentPage = 1;
+  private lastRequest = 0;
 
-  private searchSubject = new Subject<string>();
-
-  constructor(
-    private userService: UserManagementService,
-    private cdr: ChangeDetectorRef
-  ) {
-    this.searchSubject.pipe(
-      debounceTime(400),
-      distinctUntilChanged()
-    ).subscribe(() => {
-      this.currentPage = 1;
-      this.loadUsers();
-    });
+  constructor() {
+    this.search$.pipe(debounceTime(350), takeUntilDestroyed()).subscribe(() => this.load(1));
   }
 
-  async ngOnInit() { await this.loadUsers(); }
-
-  onSearchChange(query: string) {
-    this.searchSubject.next(query);
+  ngOnInit() {
+    this.load(1);
+    this.loadStats();
   }
 
-  onFilterChange() {
-    this.currentPage = 1;
-    this.loadUsers();
+  setRole(value: string) {
+    this.filters.type = value === 'team' ? 'team' : '';
+    this.filters.role = value === 'team' ? '' : value;
+    this.load(1);
   }
 
-  handlePageEvent(e: PageEvent) {
-    this.pageSize = e.pageSize;
-    this.currentPage = e.pageIndex + 1;
-    this.loadUsers();
+  onPage(event: PageEvent) {
+    const resized = event.pageSize !== this.pageSize;
+    this.pageSize = event.pageSize;
+    this.load(resized ? 1 : event.pageIndex + 1);
   }
 
-  async loadUsers() {
-    this.error = undefined;
-    this.isLoading = true;
-    
-    let isActive: boolean | undefined = undefined;
-    if (this.statusFilter === 'active') isActive = true;
-    if (this.statusFilter === 'inactive') isActive = false;
+  reset() {
+    this.filters = { ...NO_FILTER };
+    this.load(1);
+  }
 
+  async load(page: number) {
+    // Une réponse lente ne doit pas écraser celle d'une recherche plus récente.
+    const request = ++this.lastRequest;
+    this.loading.set(true);
+    this.error.set('');
+    this.page.set(page);
     try {
-      const res = await firstValueFrom(
-        this.userService.getUsers(this.currentPage, this.pageSize, this.searchQuery, this.roleFilter, isActive)
-      );
-      this.users = res.data;
-      this.totalUsers = res.total;
+      const res = await firstValueFrom(this.service.list(this.filters, page, this.pageSize));
+      if (request !== this.lastRequest) return;
+      this.users.set(res.data);
+      this.total.set(res.total);
     } catch {
-      this.error = 'Impossible de charger les utilisateurs.';
-      this.users = [];
+      if (request === this.lastRequest) this.error.set('Impossible de charger les utilisateurs.');
     } finally {
-      this.isLoading = false;
-      this.cdr.detectChanges();
+      if (request === this.lastRequest) this.loading.set(false);
     }
   }
 
-  async setRole(id: string, role: string) {
-    this.updatingId = id;
-    try {
-      await firstValueFrom(this.userService.updateRole(id, role));
-      await this.loadUsers();
-    } catch {
-      this.error = 'La mise à jour du rôle a échoué.';
-    } finally {
-      this.updatingId = undefined;
+  async openCreate() {
+    const created = await firstValueFrom(this.dialog.open(UserCreateDialogComponent, { width: '520px' }).afterClosed());
+    if (created) {
+      this.load(1);
+      this.loadStats();
     }
   }
 
-  async toggleActive(id: string) {
-    this.updatingId = id;
+  async exportCsv() {
+    this.exporting.set(true);
     try {
-      await firstValueFrom(this.userService.toggleActive(id));
-      await this.loadUsers();
+      const url = URL.createObjectURL(await firstValueFrom(this.service.exportCsv(this.filters)));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `utilisateurs-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
     } catch {
-      this.error = 'Impossible de mettre à jour le statut utilisateur.';
+      this.error.set('Export impossible.');
     } finally {
-      this.updatingId = undefined;
+      this.exporting.set(false);
     }
+  }
+
+  private async loadStats() {
+    try { this.stats.set(await firstValueFrom(this.service.stats())); } catch { /* la liste reste utilisable sans */ }
   }
 }

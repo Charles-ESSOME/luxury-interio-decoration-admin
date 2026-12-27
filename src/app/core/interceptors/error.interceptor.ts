@@ -20,8 +20,11 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         if (error.status === 400) {
           summary = 'Requête invalide';
           errorMsg = error.error?.message || 'Vérifiez les données du formulaire.';
-        } else if (error.status === 401 || error.status === 403) {
+        } else if (error.status === 401) {
            return throwError(() => error); // AuthInterceptor gère déjà les 401
+        } else if (error.status === 403 || error.status === 409) {
+          summary = 'Action impossible';
+          errorMsg = error.error?.message || "Vous n'avez pas les droits nécessaires pour cette action.";
         } else if (error.status === 404) {
           summary = 'Introuvable';
           errorMsg = "La ressource demandée n'existe pas.";

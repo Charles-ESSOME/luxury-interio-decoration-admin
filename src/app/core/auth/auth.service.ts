@@ -1,8 +1,19 @@
-import { Injectable } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, map, tap } from 'rxjs';
 import { apiUrl } from '../config/api.config';
 import { AuthUser, LoginPayload, LoginResponse } from './auth.types';
+import { Permission, SECTIONS } from './permissions';
+
+/** Une session ouverte avant l'arrivée des rôles n'a pas de permissions enregistrées. */
+function hasPermission(user: AuthUser | null, permission: Permission): boolean {
+  if (!user) return false;
+  return user.permissions ? user.permissions.includes(permission) : user.role === 'admin';
+}
+
+function hasAdminAccess(user: AuthUser): boolean {
+  return user.permissions ? user.permissions.length > 0 : user.role === 'admin';
+}
 
 @Injectable({
   providedIn: 'root'
@@ -11,9 +22,11 @@ export class AuthService {
   private readonly tokenKey = 'admin_token';
   private readonly refreshTokenKey = 'admin_refresh_token';
   private readonly userKey = 'admin_user';
-  private readonly isAuthenticatedSubject = new BehaviorSubject<boolean>(this.hasToken());
+  readonly user = signal<AuthUser | null>(this.readStoredUser());
+  private readonly isAuthenticatedSubject = new BehaviorSubject<boolean>(!!localStorage.getItem(this.tokenKey));
 
   readonly isAuthenticated$ = this.isAuthenticatedSubject.asObservable();
+  readonly sections = computed(() => SECTIONS.filter((s) => hasPermission(this.user(), s.permission)));
 
   constructor(private http: HttpClient) {}
 
@@ -26,16 +39,12 @@ export class AuthService {
         }
 
         const user = response.user ?? null;
-        if (!user || user.role !== 'admin') {
-          throw new Error('Accès refusé: ce compte n\'est pas administrateur.');
+        if (!user || !hasAdminAccess(user)) {
+          throw new Error('Accès refusé : ce compte n\'a pas accès à l\'administration.');
         }
 
         this.storeTokens(token, response.refreshToken);
-        if (user) {
-          localStorage.setItem(this.userKey, JSON.stringify(user));
-        } else {
-          localStorage.removeItem(this.userKey);
-        }
+        this.storeUser(user);
         this.isAuthenticatedSubject.next(true);
       }),
       map((response) => response.user ?? null)
@@ -51,6 +60,27 @@ export class AuthService {
     );
   }
 
+  /** Relit le compte : un rôle changé par un administrateur s'applique sans se reconnecter. */
+  refreshUser(): Observable<AuthUser> {
+    return this.http.get<AuthUser & { _id?: string }>(apiUrl('/auth/me')).pipe(
+      map(({ _id, email, role, permissions, profile }) => ({ id: _id, email, role, permissions, profile })),
+      tap((user) => this.storeUser(user))
+    );
+  }
+
+  can(permission: Permission): boolean {
+    return hasPermission(this.user(), permission);
+  }
+
+  homeUrl(): string {
+    return this.sections()[0]?.path ?? '/account/password';
+  }
+
+  private storeUser(user: AuthUser): void {
+    localStorage.setItem(this.userKey, JSON.stringify(user));
+    this.user.set(user);
+  }
+
   private storeTokens(accessToken: string, refreshToken?: string): void {
     localStorage.setItem(this.tokenKey, accessToken);
     if (refreshToken) {
@@ -64,6 +94,7 @@ export class AuthService {
     localStorage.removeItem(this.tokenKey);
     localStorage.removeItem(this.refreshTokenKey);
     localStorage.removeItem(this.userKey);
+    this.user.set(null);
     this.isAuthenticatedSubject.next(false);
   }
 
@@ -71,7 +102,7 @@ export class AuthService {
     return localStorage.getItem(this.tokenKey);
   }
 
-  getCurrentUser(): AuthUser | null {
+  private readStoredUser(): AuthUser | null {
     const raw = localStorage.getItem(this.userKey);
     if (!raw) return null;
 
@@ -91,8 +122,8 @@ export class AuthService {
     const token = localStorage.getItem(this.tokenKey);
     if (!token) return false;
 
-    const user = this.getCurrentUser();
-    if (user && user.role !== 'admin') {
+    const user = this.readStoredUser();
+    if (user && !hasAdminAccess(user)) {
       this.logout();
       return false;
     }
