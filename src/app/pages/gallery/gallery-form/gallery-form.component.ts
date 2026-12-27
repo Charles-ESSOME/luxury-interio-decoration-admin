@@ -60,10 +60,10 @@ import { UploadService } from '../../../core/services/upload.service';
           <mat-form-field appearance="outline">
             <mat-label>Catégorie</mat-label>
             <mat-select formControlName="category">
-              <mat-option value="locks">Locks</mat-option>
-              <mat-option value="tresses">Tresses</mat-option>
-              <mat-option value="soins">Soins</mat-option>
-              <mat-option value="education">Éducation / Vlog</mat-option>
+              <mat-option value="salon">Salon &amp; Séjour</mat-option>
+              <mat-option value="chambre">Chambre &amp; Suite</mat-option>
+              <mat-option value="decoration">Art &amp; Décoration</mat-option>
+              <mat-option value="conseils">Conseils &amp; Astuces</mat-option>
             </mat-select>
           </mat-form-field>
 
@@ -147,7 +147,7 @@ export class GalleryFormComponent implements OnInit {
       title: ['', Validators.required],
       type: ['image', Validators.required],
       url: ['', Validators.required],
-      category: ['locks', Validators.required],
+      category: ['salon', Validators.required],
       socialLink: [''],
       isActive: [true]
     });
