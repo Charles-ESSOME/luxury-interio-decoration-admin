@@ -94,6 +94,10 @@ export const routes: Routes = [
                 path: 'gallery/edit/:id',
                 loadComponent: () => import('./pages/gallery/gallery-form/gallery-form.component').then(m => m.GalleryFormComponent)
             },
+            {
+                path: 'account/password',
+                loadComponent: () => import('./pages/account/change-password/change-password.component').then(m => m.ChangePasswordComponent)
+            },
         ]
     },
     { path: '**', redirectTo: '/dashboard' }

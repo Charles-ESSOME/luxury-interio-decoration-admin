@@ -91,6 +91,9 @@ import { ThemeService } from '../../core/theme/theme.service';
              <button mat-icon-button (click)="toggleTheme()" [attr.aria-label]="isDarkTheme ? 'Activer le mode clair' : 'Activer le mode sombre'">
                <mat-icon>{{ isDarkTheme ? 'light_mode' : 'dark_mode' }}</mat-icon>
              </button>
+             <a mat-button routerLink="/account/password">
+               <mat-icon>lock</mat-icon> Mot de passe
+             </a>
              <span class="text-slate-600 font-medium">{{ adminDisplayName }}</span>
              <div class="w-10 h-10 rounded-full bg-admin-accent flex items-center justify-center text-white font-bold">{{ adminInitial }}</div>
           </div>
