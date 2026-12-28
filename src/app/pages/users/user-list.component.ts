@@ -17,6 +17,7 @@ import {
   AdminUser, userDisplayName, UserFilters, UserManagementService, UserStats, userStatus
 } from '../../core/services/user-management.service';
 import { FRENCH_PAGINATOR } from '../../core/utils/french-paginator';
+import { UserInviteResultDialogComponent } from './user-invite-result-dialog.component';
 import { UserCreateDialogComponent } from './user-create-dialog.component';
 
 const NO_FILTER: UserFilters = { search: '', type: '', role: '', isActive: '', sort: 'recent' };
@@ -125,7 +126,15 @@ const NO_FILTER: UserFilters = { search: '', type: '', role: '', isActive: '', s
                     </td>
                     <td class="px-5 py-3 text-sm text-slate-600 whitespace-nowrap">{{ user.profile?.phone || '—' }}</td>
                     <td class="px-5 py-3"><span class="px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap" [class]="role(user.role).badge">{{ role(user.role).label }}</span></td>
-                    <td class="px-5 py-3"><span class="px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap" [class]="status(user).badge">{{ status(user).label }}</span></td>
+                    <td class="px-5 py-3"><span class="px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap" [class]="status(user).badge">{{ status(user).label }}</span>
+                      @if (canManage && user.invitedAt && user.isActive) {
+                        <!-- Au-dessus du lien qui couvre la ligne -->
+                        <button mat-button class="relative z-10" (click)="resendInvitation(user)" [disabled]="resendingId() !== null"
+                          [attr.aria-label]="'Renvoyer l\\'invitation à ' + name(user)">
+                          <mat-icon>mail</mat-icon> {{ resendingId() === user._id ? 'Envoi…' : 'Renvoyer' }}
+                        </button>
+                      }
+                    </td>
                     <td class="px-5 py-3 text-sm text-slate-500">{{ (user.lastLoginAt | date:'dd/MM/yyyy') || '—' }}</td>
                     <td class="px-5 py-3 text-sm text-slate-500">{{ user.createdAt | date:'dd/MM/yyyy' }}</td>
                   </tr>
@@ -173,6 +182,7 @@ export class UserListComponent implements OnInit {
   readonly page = signal(1);
   readonly loading = signal(false);
   readonly exporting = signal(false);
+  readonly resendingId = signal<string | null>(null);
   readonly error = signal('');
   readonly search$ = new Subject<void>();
 
@@ -229,6 +239,21 @@ export class UserListComponent implements OnInit {
     if (created) {
       this.load(1);
       this.loadStats();
+    }
+  }
+
+  async resendInvitation(user: AdminUser) {
+    this.resendingId.set(user._id);
+    try {
+      const result = await firstValueFrom(this.service.sendAccessLink(user._id));
+      // Fermer d'un clic à côté ferait perdre le lien à transmettre.
+      this.dialog.open(UserInviteResultDialogComponent, {
+        width: '520px', disableClose: true, data: { email: user.email, result }
+      });
+    } catch {
+      /* erreur affichée par l'intercepteur */
+    } finally {
+      this.resendingId.set(null);
     }
   }
 
