@@ -8,6 +8,7 @@ import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
+import { isMissingChunk } from '../../../core/utils/stale-version';
 import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
@@ -158,7 +159,9 @@ export class LoginComponent {
       await firstValueFrom(this.authService.login(payload));
       await this.router.navigateByUrl(this.authService.homeUrl());
     } catch (err: any) {
-      this.error = err?.error?.message || err?.message || 'Connexion impossible. Vérifiez vos identifiants.';
+      this.error = isMissingChunk(err)
+        ? 'L\'admin vient d\'être mis à jour. Rechargez la page.'
+        : err?.error?.message || err?.message || 'Connexion impossible. Vérifiez vos identifiants.';
     } finally {
       this.isSubmitting = false;
       // Application sans zone.js : sans cet appel, le message d'erreur ne s'affiche pas
