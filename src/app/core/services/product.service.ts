@@ -30,6 +30,8 @@ export interface Product {
   seoTitle?: string;
   seoDescription?: string;
   tags: string[];
+  occasions?: string[];
+  isPersonalizable?: boolean;
   isFeatured: boolean;
   isActive: boolean;
   createdAt: string;

@@ -25,7 +25,7 @@ import { BookingService, Booking, BookingStatus } from '../../../core/services/b
     <div class="space-y-6">
       <header>
         <h1 class="text-3xl font-bold text-slate-800">Agenda des Réservations</h1>
-        <p class="text-slate-500">Gérez les rendez-vous et le planning du salon.</p>
+        <p class="text-slate-500">Gérez les rendez-vous et le planning.</p>
       </header>
 
       <!-- Stat cards -->

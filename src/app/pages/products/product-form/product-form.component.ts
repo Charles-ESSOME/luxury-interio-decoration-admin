@@ -15,6 +15,7 @@ import { MessageService } from 'primeng/api';
 import { firstValueFrom } from 'rxjs';
 import { ProductService, Product } from '../../../core/services/product.service';
 import { CategoryManagementService, Category } from '../../../core/services/category-management.service';
+import { OCCASIONS } from '../../../core/config/occasions';
 import { UploadService } from '../../../core/services/upload.service';
 
 @Component({
@@ -70,13 +71,13 @@ import { UploadService } from '../../../core/services/upload.service';
 
               <mat-form-field appearance="outline" class="md:col-span-2">
                 <mat-label>Nom du produit</mat-label>
-                <input matInput formControlName="name" placeholder="Ex: Miroir Solaire doré" (blur)="generateSlug()">
+                <input matInput formControlName="name" placeholder="Ex: Coffret Saint-Valentin" (blur)="generateSlug()">
                 <mat-error *ngIf="productForm.get('name')?.hasError('required')">Le nom est obligatoire</mat-error>
               </mat-form-field>
 
               <mat-form-field appearance="outline" class="md:col-span-2">
                 <mat-label>Slug (URL)</mat-label>
-                <input matInput formControlName="slug" placeholder="miroir-solaire-dore" class="font-mono text-admin-accent mix-blend-multiply">
+                <input matInput formControlName="slug" placeholder="coffret-saint-valentin" class="font-mono text-admin-accent mix-blend-multiply">
               </mat-form-field>
 
               <mat-form-field appearance="outline" class="md:col-span-2">
@@ -91,7 +92,23 @@ import { UploadService } from '../../../core/services/upload.service';
                 </mat-select>
               </mat-form-field>
 
-              <div class="flex flex-col gap-4">
+              <mat-form-field appearance="outline">
+                <mat-label>Occasions</mat-label>
+                <mat-select formControlName="occasions" multiple>
+                  <mat-option *ngFor="let occasion of occasionOptions" [value]="occasion.value">{{ occasion.label }}</mat-option>
+                </mat-select>
+                <mat-hint>Le produit apparaît sur la page de chaque occasion choisie.</mat-hint>
+              </mat-form-field>
+
+              <div class="flex flex-col gap-4 md:col-span-2">
+                <div class="flex items-center justify-between p-4 bg-slate-50/50 rounded-2xl border border-slate-100 transition-colors hover:bg-slate-50">
+                  <div>
+                    <span class="font-bold text-slate-700 block">Personnalisable</span>
+                    <span class="text-xs text-slate-400">Le client doit écrire son texte (prénoms, date, message) avant de commander.</span>
+                  </div>
+                  <mat-slide-toggle formControlName="isPersonalizable" color="primary"></mat-slide-toggle>
+                </div>
+
                 <div class="flex items-center justify-between p-4 bg-slate-50/50 rounded-2xl border border-slate-100 transition-colors hover:bg-slate-50">
                   <div>
                     <span class="font-bold text-slate-700 block">Actif sur le site</span>
@@ -121,7 +138,7 @@ import { UploadService } from '../../../core/services/upload.service';
                 <mat-icon class="text-blue-500 mt-0.5">lightbulb</mat-icon>
                 <div>
                   <p class="font-bold mb-1">Comment fonctionne la tarification ?</p>
-                  <p class="text-blue-700/80">Si vous déclarez des <b>variantes</b> (onglet suivant), les prix et stocks définis ici seront ignorés. Le système utilisera ceux de chaque variante. Remplissez cette section uniquement si ce produit est <b>unique</b> (ex: Un pot de cire de 100ml sans autres tailles).</p>
+                  <p class="text-blue-700/80">Si vous déclarez des <b>variantes</b> (onglet suivant), les prix et stocks définis ici seront ignorés. Le système utilisera ceux de chaque variante. Remplissez cette section uniquement si ce produit est <b>unique</b> (ex: Un pack de friandises en un seul format).</p>
                 </div>
               </div>
               
@@ -246,7 +263,7 @@ import { UploadService } from '../../../core/services/upload.service';
                     
                     <mat-form-field appearance="outline" subscriptSizing="dynamic">
                       <mat-label>Réf / SKU</mat-label>
-                      <input matInput formControlName="sku" placeholder="MIROIR-DORE-80" class="font-mono text-admin-accent">
+                      <input matInput formControlName="sku" placeholder="PARFUM-100ML" class="font-mono text-admin-accent">
                     </mat-form-field>
 
                     <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -294,7 +311,7 @@ import { UploadService } from '../../../core/services/upload.service';
                 <div class="pt-4 border-t border-slate-100">
                   <mat-form-field appearance="outline" class="w-full">
                     <mat-label>Mots-clés / Tags (séparés par des virgules)</mat-label>
-                    <input matInput (blur)="onTagsBlur($event)" placeholder="miroir, salon, doré">
+                    <input matInput (blur)="onTagsBlur($event)" placeholder="coffret, amour, chocolat">
                     <mat-icon matSuffix class="text-slate-400">sell</mat-icon>
                     <mat-hint>Validé quand vous quittez le champ.</mat-hint>
                   </mat-form-field>
@@ -347,6 +364,7 @@ export class ProductFormComponent implements OnInit {
   productId?: string;
   isSubmitting = false;
   isLoading = false;
+  readonly occasionOptions = OCCASIONS;
   categories: Category[] = [];
   uploadingImages: boolean[] = [];
 
@@ -369,6 +387,8 @@ export class ProductFormComponent implements OnInit {
       categoryId: ['', Validators.required],
       images: this.fb.array([]),
       variants: this.fb.array([]),
+      occasions: [[]],
+      isPersonalizable: [false],
       isFeatured: [false],
       isActive: [true],
       seoTitle: [''],
