@@ -45,7 +45,7 @@ import { UploadService } from '../../../core/services/upload.service';
           
           <mat-form-field appearance="outline" class="md:col-span-2">
             <mat-label>Titre de l'article</mat-label>
-            <input matInput formControlName="title" placeholder="Ex: Comment choisir son miroir" (blur)="generateSlug()">
+            <input matInput formControlName="title" placeholder="Ex: Quel cadeau pour la Saint-Valentin ?" (blur)="generateSlug()">
           </mat-form-field>
 
           <mat-form-field appearance="outline" class="md:col-span-2">

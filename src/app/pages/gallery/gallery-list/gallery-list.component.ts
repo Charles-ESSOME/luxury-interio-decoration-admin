@@ -13,6 +13,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { GALLERY_CATEGORIES, galleryCategoryLabel } from '../../../core/config/occasions';
 import { GalleryManagementService, GalleryItem } from '../../../core/services/gallery-management.service';
 
 @Component({
@@ -28,7 +29,7 @@ import { GalleryManagementService, GalleryItem } from '../../../core/services/ga
       <header class="flex justify-between items-center gap-4 flex-wrap">
         <div>
           <h1 class="text-3xl font-bold text-slate-800">Gestion de la Galerie</h1>
-          <p class="text-slate-500">Gérez les photos des clientes et les vidéos des réseaux sociaux.</p>
+          <p class="text-slate-500">Gérez les photos d'inspiration et les vidéos des réseaux sociaux.</p>
         </div>
         <button pButton type="button" label="Ajouter un média" icon="pi pi-plus" [routerLink]="['/gallery/new']"></button>
       </header>
@@ -52,10 +53,7 @@ import { GalleryManagementService, GalleryItem } from '../../../core/services/ga
           <mat-label>Catégorie</mat-label>
           <mat-select [(ngModel)]="categoryFilter" (selectionChange)="applyFilters()">
             <mat-option value="">Toutes</mat-option>
-            <mat-option value="salon">Salon &amp; Séjour</mat-option>
-            <mat-option value="chambre">Chambre &amp; Suite</mat-option>
-            <mat-option value="decoration">Art &amp; Décoration</mat-option>
-            <mat-option value="conseils">Conseils &amp; Astuces</mat-option>
+            <mat-option *ngFor="let cat of categories" [value]="cat.value">{{ cat.label }}</mat-option>
           </mat-select>
         </mat-form-field>
         <mat-form-field appearance="outline" class="w-44">
@@ -116,7 +114,7 @@ import { GalleryManagementService, GalleryItem } from '../../../core/services/ga
                 </div>
               </td>
               <td><span class="font-semibold text-slate-800">{{ row.title }}</span></td>
-              <td><p-tag [value]="row.category" severity="secondary"></p-tag></td>
+              <td><p-tag [value]="categoryLabel(row.category)" severity="secondary"></p-tag></td>
               <td>
                 <span class="flex items-center gap-1 text-sm text-slate-500">
                   <i [class]="row.type === 'image' ? 'pi pi-image' : 'pi pi-video'"></i>
@@ -163,6 +161,8 @@ import { GalleryManagementService, GalleryItem } from '../../../core/services/ga
   `]
 })
 export class GalleryListComponent implements OnInit {
+  readonly categories = GALLERY_CATEGORIES;
+  readonly categoryLabel = galleryCategoryLabel;
   items: GalleryItem[] = [];
   filteredItems: GalleryItem[] = [];
   isLoading = false;

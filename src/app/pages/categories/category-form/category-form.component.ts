@@ -42,12 +42,12 @@ import { CategoryManagementService } from '../../../core/services/category-manag
           
           <mat-form-field appearance="outline" class="md:col-span-2">
             <mat-label>Nom de la catégorie</mat-label>
-            <input matInput formControlName="name" placeholder="Ex: Miroirs décoratifs" (blur)="generateSlug()">
+            <input matInput formControlName="name" placeholder="Ex: Coffrets cadeaux" (blur)="generateSlug()">
           </mat-form-field>
 
           <mat-form-field appearance="outline" class="md:col-span-2">
             <mat-label>Slug (URL)</mat-label>
-            <input matInput formControlName="slug" placeholder="miroirs-decoratifs">
+            <input matInput formControlName="slug" placeholder="coffrets-cadeaux">
           </mat-form-field>
 
           <mat-form-field appearance="outline" class="md:col-span-2">

@@ -107,6 +107,7 @@ import { OrderService, Order, OrderStatus } from '../../../core/services/order.s
                   <tr *ngFor="let item of order.items" class="hover:bg-slate-50/50 transition-colors">
                     <td class="px-6 py-4">
                       <span class="font-semibold text-slate-800">{{ item.productName }}</span>
+                      <span *ngIf="item.personalization" class="block mt-1 text-sm text-admin-accent whitespace-pre-line">Texte à inscrire : {{ item.personalization }}</span>
                     </td>
                     <td class="px-6 py-4 text-slate-400 text-sm">{{ item.variantLabel || '—' }}</td>
                     <td class="px-6 py-4 text-center">

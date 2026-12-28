@@ -11,6 +11,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MessageService } from 'primeng/api';
 import { GalleryManagementService } from '../../../core/services/gallery-management.service';
+import { GALLERY_CATEGORIES } from '../../../core/config/occasions';
 import { UploadService } from '../../../core/services/upload.service';
 
 @Component({
@@ -35,7 +36,7 @@ import { UploadService } from '../../../core/services/upload.service';
         </button>
         <div>
           <h1 class="text-3xl font-bold text-slate-800">{{ isEdit ? 'Modifier le Média' : 'Ajouter un Média' }}</h1>
-          <p class="text-slate-500">Ajoutez des photos ou vidéos pour la vitrine de votre salon.</p>
+          <p class="text-slate-500">Ajoutez des photos ou vidéos pour la galerie d'inspirations du site.</p>
         </div>
       </header>
 
@@ -45,7 +46,7 @@ import { UploadService } from '../../../core/services/upload.service';
           
           <mat-form-field appearance="outline" class="md:col-span-2">
             <mat-label>Titre de l'image/vidéo</mat-label>
-            <input matInput formControlName="title" placeholder="Ex: Salon aux tons chauds">
+            <input matInput formControlName="title" placeholder="Ex: Coffret rose au ruban doré">
           </mat-form-field>
 
           <mat-form-field appearance="outline">
@@ -60,10 +61,7 @@ import { UploadService } from '../../../core/services/upload.service';
           <mat-form-field appearance="outline">
             <mat-label>Catégorie</mat-label>
             <mat-select formControlName="category">
-              <mat-option value="salon">Salon &amp; Séjour</mat-option>
-              <mat-option value="chambre">Chambre &amp; Suite</mat-option>
-              <mat-option value="decoration">Art &amp; Décoration</mat-option>
-              <mat-option value="conseils">Conseils &amp; Astuces</mat-option>
+              <mat-option *ngFor="let cat of categories" [value]="cat.value">{{ cat.label }}</mat-option>
             </mat-select>
           </mat-form-field>
 
@@ -129,6 +127,7 @@ import { UploadService } from '../../../core/services/upload.service';
   `
 })
 export class GalleryFormComponent implements OnInit {
+  readonly categories = GALLERY_CATEGORIES;
   galleryForm: FormGroup;
   isEdit = false;
   loading = false;
@@ -147,7 +146,7 @@ export class GalleryFormComponent implements OnInit {
       title: ['', Validators.required],
       type: ['image', Validators.required],
       url: ['', Validators.required],
-      category: ['salon', Validators.required],
+      category: ['idees', Validators.required],
       socialLink: [''],
       isActive: [true]
     });
