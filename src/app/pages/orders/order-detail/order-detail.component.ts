@@ -243,6 +243,23 @@ import { OrderService, Order, OrderStatus } from '../../../core/services/order.s
                 {{ order.isPaid ? '✓ Payé' : '⏳ En attente' }}
               </span>
             </div>
+            <div *ngIf="order.isPaid && ['cancelled', 'refunded'].includes(order.status)" class="text-sm p-3 bg-red-50 text-red-700 rounded-xl border border-red-100">
+              Cette commande est {{ order.status === 'cancelled' ? 'annulée' : 'remboursée' }}, mais un paiement a été reçu. Vérifiez que le client a bien été remboursé.
+            </div>
+            <dl *ngIf="order.saspay || order.paymentRef" class="text-sm space-y-2">
+              <div *ngIf="order.saspay && !order.isPaid" class="flex justify-between gap-4">
+                <dt class="text-slate-500">État</dt>
+                <dd class="text-slate-800 text-right">{{ translateSaspayState(order.saspay) }}</dd>
+              </div>
+              <div *ngIf="order.saspay?.network" class="flex justify-between gap-4">
+                <dt class="text-slate-500">Moyen utilisé</dt>
+                <dd class="text-slate-800 text-right">{{ translateNetwork(order.saspay.network) }}</dd>
+              </div>
+              <div *ngIf="order.paymentRef">
+                <dt class="text-slate-500">Référence</dt>
+                <dd class="font-mono text-xs text-slate-800 break-all mt-0.5">{{ order.paymentRef === 'CREDIT' ? 'Avoir de parrainage' : order.paymentRef }}</dd>
+              </div>
+            </dl>
             <div *ngIf="order.notes" class="text-sm p-3 bg-amber-50 text-amber-800 rounded-xl border border-amber-100 italic">
               <strong>Note :</strong> {{ order.notes }}
             </div>
@@ -331,8 +348,21 @@ export class OrderDetailComponent implements OnInit {
   }
 
   translatePaymentMethod(method: string): string {
-    const map: Record<string, string> = { om_momo: 'Mobile Money', card: 'Carte Bancaire', paypal: 'PayPal', stripe: 'Stripe', on_delivery: 'À la livraison' };
+    const map: Record<string, string> = { saspay: 'SasPay', om_momo: 'Mobile Money', card: 'Carte Bancaire', paypal: 'PayPal', stripe: 'Stripe', on_delivery: 'À la livraison' };
     return map[method] || method;
+  }
+
+  /** Dernier état connu d'une commande encore impayée. */
+  translateSaspayState(saspay: { status: string; transactionStatus?: string }): string {
+    if (saspay.status === 'EXPIRED' || saspay.status === 'CANCELLED') return 'Page de paiement expirée';
+    if (saspay.transactionStatus === 'FAILED' || saspay.transactionStatus === 'CANCELLED') return 'Paiement échoué';
+    if (saspay.transactionStatus === 'PENDING') return 'En attente de validation du client';
+    return 'Page de paiement ouverte';
+  }
+
+  translateNetwork(network: string): string {
+    const map: Record<string, string> = { mtn_cm: 'MTN MoMo', orange_cm: 'Orange Money', card: 'Carte bancaire' };
+    return map[network] || network;
   }
 
   async updateTracking() {
