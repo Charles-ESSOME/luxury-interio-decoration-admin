@@ -246,14 +246,21 @@ import { OrderService, Order, OrderStatus } from '../../../core/services/order.s
             <div *ngIf="order.isPaid && ['cancelled', 'refunded'].includes(order.status)" class="text-sm p-3 bg-red-50 text-red-700 rounded-xl border border-red-100">
               Cette commande est {{ order.status === 'cancelled' ? 'annulée' : 'remboursée' }}, mais un paiement a été reçu. Vérifiez que le client a bien été remboursé.
             </div>
-            <dl *ngIf="order.saspay || order.paymentRef" class="text-sm space-y-2">
-              <div *ngIf="order.saspay && !order.isPaid" class="flex justify-between gap-4">
+            <div *ngIf="countPayments() > 1" class="text-sm p-3 bg-red-50 text-red-700 rounded-xl border border-red-100">
+              Le client a payé {{ countPayments() }} fois cette commande. Remboursez le paiement en trop.
+            </div>
+            <dl *ngIf="order.saspay || order.saspayAttempts?.length || order.paymentRef" class="text-sm space-y-2">
+              <div *ngIf="!order.isPaid && paymentState() as state" class="flex justify-between gap-4">
                 <dt class="text-slate-500">État</dt>
-                <dd class="text-slate-800 text-right">{{ translateSaspayState(order.saspay) }}</dd>
+                <dd class="text-slate-800 text-right">{{ state }}</dd>
               </div>
-              <div *ngIf="order.saspay?.network" class="flex justify-between gap-4">
+              <div *ngIf="paymentNetwork() as network" class="flex justify-between gap-4">
                 <dt class="text-slate-500">Moyen utilisé</dt>
-                <dd class="text-slate-800 text-right">{{ translateNetwork(order.saspay.network) }}</dd>
+                <dd class="text-slate-800 text-right">{{ translateNetwork(network) }}</dd>
+              </div>
+              <div *ngIf="lastAttempt() as attempt" class="flex justify-between gap-4">
+                <dt class="text-slate-500">Numéro</dt>
+                <dd class="text-slate-800 text-right">{{ attempt.phone }}</dd>
               </div>
               <div *ngIf="order.paymentRef">
                 <dt class="text-slate-500">Référence</dt>
@@ -352,7 +359,31 @@ export class OrderDetailComponent implements OnInit {
     return map[method] || method;
   }
 
+  /** Demande Mobile Money réussie, sinon la plus récente si elle suit l'ouverture de la page SasPay. */
+  lastAttempt(): any {
+    const attempts: any[] = this.order?.saspayAttempts ?? [];
+    const paid = attempts.find((a) => a.status === 'SUCCESS');
+    if (paid || this.order?.isPaid) return paid;
+    const last = attempts[attempts.length - 1];
+    return last && (!this.order.saspay || last.createdAt >= this.order.saspay.createdAt) ? last : undefined;
+  }
+
+  paymentNetwork(): string | undefined {
+    return this.lastAttempt()?.network ?? this.order?.saspay?.network;
+  }
+
   /** Dernier état connu d'une commande encore impayée. */
+  paymentState(): string | undefined {
+    const attempt = this.lastAttempt();
+    if (attempt) return ['FAILED', 'CANCELLED'].includes(attempt.status) ? 'Paiement échoué' : 'En attente de validation du client';
+    return this.order?.saspay ? this.translateSaspayState(this.order.saspay) : undefined;
+  }
+
+  countPayments(): number {
+    const direct = (this.order?.saspayAttempts ?? []).filter((a: any) => a.status === 'SUCCESS').length;
+    return direct + (this.order?.saspay?.status === 'PAID' ? 1 : 0);
+  }
+
   translateSaspayState(saspay: { status: string; transactionStatus?: string }): string {
     if (saspay.status === 'EXPIRED' || saspay.status === 'CANCELLED') return 'Page de paiement expirée';
     if (saspay.transactionStatus === 'FAILED' || saspay.transactionStatus === 'CANCELLED') return 'Paiement échoué';
