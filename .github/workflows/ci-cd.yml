@@ -129,6 +129,18 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
 
+      # Le dépôt API fait référence pour ce fichier et l'envoie à chaque déploiement.
+      # Ici on ne l'envoie que s'il manque, pour pouvoir déployer avant l'API.
+      - name: Installer le fichier docker-compose s'il manque sur le serveur
+        run: |
+          if ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "test -f '$DEPLOY_PATH/docker-compose.ghcr.yml'"; then
+            echo "docker-compose.ghcr.yml déjà présent, on le garde."
+          else
+            scp -i ~/.ssh/deploy_key -P "$DEPLOY_PORT" deploy/docker-compose.ghcr.yml "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/docker-compose.ghcr.yml"
+          fi
+          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "test -f '$DEPLOY_PATH/.env.prod'" \
+            || { echo "::error::$DEPLOY_PATH/.env.prod absent sur le serveur"; exit 1; }
+
       - name: Mettre à jour le service ${{ env.SERVICE }}
         env:
           GHCR_USER: ${{ github.actor }}
