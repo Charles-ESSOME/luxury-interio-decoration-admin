@@ -11,7 +11,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { firstValueFrom } from 'rxjs';
 import {
-  ReferralManagementService, ReferralRow, ReferralStats, ReferralSettings, ReferralFilters,
+  ReferralManagementService, ReferralLinkList, ReferralRow, ReferralStats, ReferralSettings, ReferralFilters,
   REFERRAL_STATUS_LABEL, REFERRAL_STATUS_CLASS
 } from '../../core/services/referral-management.service';
 
@@ -98,6 +98,35 @@ import {
         <p class="text-xs text-slate-400">Les nouveaux réglages ne s'appliquent qu'aux parrainages créés ensuite.</p>
       </div>
 
+      <!-- Clients rattachés -->
+      <div *ngIf="links?.total" class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-x-auto">
+        <div class="p-5 border-b border-slate-100">
+          <h2 class="text-lg font-bold text-slate-800">Clients parrainés ({{ links!.total }})</h2>
+          <p class="text-sm text-slate-500">Rattachés dès l'ouverture du lien avec un compte, même sans commande.</p>
+        </div>
+        <table class="w-full text-left">
+          <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-semibold">
+            <tr><th class="px-4 py-3">Date</th><th class="px-4 py-3">Filleul</th><th class="px-4 py-3">Parrain</th><th class="px-4 py-3">Commande</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr *ngFor="let l of links!.data">
+              <td class="px-4 py-3 text-sm text-slate-500">{{ l.date | date:'dd/MM/yyyy' }}</td>
+              <td class="px-4 py-3"><div class="font-medium text-slate-800">{{ l.name }}</div><div class="text-xs text-slate-400">{{ l.email }}</div></td>
+              <td class="px-4 py-3">
+                <a *ngIf="l.referrer" [routerLink]="['/referrals/referrers', l.referrer.id]" class="font-medium text-slate-800 hover:text-admin-accent">{{ l.referrer.name }}</a>
+                <div class="text-xs text-slate-400 font-mono">{{ l.referrer?.code }}</div>
+              </td>
+              <td class="px-4 py-3 text-sm">{{ l.hasOrdered ? 'A commandé' : 'Pas encore' }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div *ngIf="links!.totalPages > 1" class="flex justify-between items-center p-4 border-t border-slate-100 text-sm">
+          <button mat-button [disabled]="links!.page <= 1" (click)="loadLinks(links!.page - 1)"><mat-icon>chevron_left</mat-icon> Précédent</button>
+          <span class="text-slate-500">Page {{ links!.page }} / {{ links!.totalPages }}</span>
+          <button mat-button [disabled]="links!.page >= links!.totalPages" (click)="loadLinks(links!.page + 1)">Suivant <mat-icon iconPositionEnd>chevron_right</mat-icon></button>
+        </div>
+      </div>
+
       <!-- Filtres -->
       <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4 flex-wrap">
         <mat-form-field appearance="outline" class="w-48" subscriptSizing="dynamic">
@@ -120,7 +149,7 @@ import {
         <button mat-stroked-button *ngIf="filters.status || filters.from || filters.to || filters.referrerId" (click)="resetFilters()" class="h-[48px]">
           <mat-icon>clear</mat-icon> Réinitialiser
         </button>
-        <span class="ml-auto text-sm text-slate-500">{{ total }} parrainage(s)</span>
+        <span class="ml-auto text-sm text-slate-500">{{ total }} commande(s) parrainée(s)</span>
       </div>
 
       <!-- Liste -->
@@ -189,8 +218,8 @@ import {
         </table>
         <div *ngIf="!isLoading && !rows.length" class="p-16 text-center text-slate-400">
           <mat-icon class="text-5xl mb-2">group_add</mat-icon>
-          <p class="text-lg font-medium text-slate-600">Aucun parrainage pour le moment</p>
-          <p class="text-sm mt-1">Ils apparaîtront ici dès qu'une commande payée utilise un code de parrainage.</p>
+          <p class="text-lg font-medium text-slate-600">Aucune commande parrainée pour le moment</p>
+          <p class="text-sm mt-1">Elles apparaîtront ici dès qu'un filleul paie une commande.</p>
         </div>
         <div *ngIf="totalPages > 1" class="flex justify-between items-center p-4 border-t border-slate-100 text-sm">
           <button mat-button [disabled]="page <= 1" (click)="goTo(page - 1)"><mat-icon>chevron_left</mat-icon> Précédent</button>
@@ -204,6 +233,7 @@ import {
 export class ReferralListComponent implements OnInit {
   stats?: ReferralStats;
   settings?: ReferralSettings;
+  links?: ReferralLinkList;
   rows: ReferralRow[] = [];
   filters: ReferralFilters = { status: '', from: '', to: '' };
   page = 1;
@@ -222,7 +252,7 @@ export class ReferralListComponent implements OnInit {
   constructor(private service: ReferralManagementService, private cdr: ChangeDetectorRef) {}
 
   async ngOnInit() {
-    await Promise.all([this.loadStats(), this.loadSettings(), this.load()]);
+    await Promise.all([this.loadStats(), this.loadSettings(), this.loadLinks(), this.load()]);
   }
 
   shortId(id: string) { return id.slice(-6).toUpperCase(); }
@@ -234,6 +264,11 @@ export class ReferralListComponent implements OnInit {
 
   async loadSettings() {
     try { this.settings = await firstValueFrom(this.service.getSettings()); } catch { /* affiché au besoin */ }
+    this.cdr.detectChanges();
+  }
+
+  async loadLinks(page = 1) {
+    try { this.links = await firstValueFrom(this.service.listLinks(page)); } catch { /* toast géré par l'intercepteur */ }
     this.cdr.detectChanges();
   }
 

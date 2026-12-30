@@ -28,6 +28,24 @@ export interface ReferralList {
   totalPages: number;
 }
 
+/** Client rattaché à un parrain, même s'il n'a pas encore commandé. */
+export interface ReferralLink {
+  id: string;
+  name: string;
+  email: string;
+  date: string;
+  hasOrdered: boolean;
+  referrer: { id: string; name: string; code?: string } | null;
+}
+
+export interface ReferralLinkList {
+  data: ReferralLink[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 export interface ReferralStats {
   monthRevenue: number;
   monthOrders: number;
@@ -98,6 +116,10 @@ export class ReferralManagementService {
 
   list(filters: ReferralFilters, page: number, limit = 20): Observable<ReferralList> {
     return this.http.get<ReferralList>(this.baseUrl, { params: this.params(filters, { page, limit }) });
+  }
+
+  listLinks(page: number, limit = 10): Observable<ReferralLinkList> {
+    return this.http.get<ReferralLinkList>(`${this.baseUrl}/links`, { params: this.params({}, { page, limit }) });
   }
 
   exportCsv(filters: ReferralFilters): Observable<Blob> {
